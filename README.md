@@ -88,6 +88,36 @@ Le script retire alors les pages de l'index de recherche et du plan du site,
 puis chiffre le HTML des neuf cours et de `doctorat.html`. Limite connue :
 staticrypt ne chiffre que le HTML, pas les PDF.
 
+## Application installable (Android, macOS, iPhone, Windows)
+
+Depuis décembre 2026, le site s'installe comme une application (PWA) :
+
+- **Android** : Chrome → menu ⋮ → « Installer l'application » ;
+- **macOS** : Safari → Fichier → « Ajouter au Dock » (macOS Sonoma ou plus
+  récent), ou Chrome / Edge → « Installer » dans la barre d'adresse ;
+- **iPhone** : Safari → Partager → « Sur l'écran d'accueil ».
+
+L'application affiche le site lui-même, dans sa propre fenêtre : chaque push
+y apparaît dès sa publication, sans rien republier. Le service worker
+fonctionne « réseau d'abord » : avec une connexion, tout vient du site ; les
+copies gardées sur l'appareil ne servent qu'hors connexion (pages déjà
+consultées, avec leurs styles, formules et PDF récents).
+
+Fichiers concernés, **à garder à leur place et sous ces noms** (les
+applications installées les cherchent à ces adresses) :
+
+| Fichier | Rôle |
+|---|---|
+| `manifest.webmanifest` | nom, couleurs et icônes de l'application |
+| `sw.js` | service worker : copies pour la lecture hors connexion |
+| `offline.html` | page affichée hors connexion pour une page jamais ouverte |
+| `_includes/application.html` | déclare le manifeste et enregistre `sw.js` dans chaque page |
+| `assets/app/*.png` | icônes, produites par `scripts/application/icones.py` |
+
+Après une modification de `offline.html` ou des icônes, augmenter `VERSION`
+en tête de `sw.js`. Les pages, elles, peuvent être ajoutées, renommées ou
+supprimées librement.
+
 ## Structure
 
 ```

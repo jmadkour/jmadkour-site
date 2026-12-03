@@ -1,0 +1,126 @@
+<!DOCTYPE html>
+<!-- Page affichée par le service worker (sw.js) quand une page jamais ouverte
+     est demandée sans connexion. Autonome (styles en ligne, aucun fichier
+     externe obligatoire) et en chemins absolus : elle s'affiche à l'adresse
+     de la page demandée, quelle qu'elle soit. Après modification, augmenter
+     VERSION dans sw.js pour que les appareils rechargent leur copie. -->
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#0f2430">
+<title>Hors connexion – Jaouad Madkour</title>
+<link rel="icon" href="/favicon.png">
+<script>
+  // Même thème que le site : sombre par défaut, clair si le visiteur l'a choisi
+  // (clé mémorisée par _includes/theme-sync.html).
+  try {
+    if (localStorage.getItem("jm-theme") === "light") document.documentElement.className = "clair";
+  } catch (e) {}
+</script>
+<style>
+  :root {
+    --fond: #0d1b26; --texte: #e7eef3; --doux: #9db4c0; --carte: #13303d;
+    --bord: #20455a; --lien: #5bb3ef; --primaire: #3aa0e6; --sur-primaire: #06131c;
+  }
+  html.clair {
+    --fond: #ffffff; --texte: #142a38; --doux: #54707f; --carte: #f6f9fb;
+    --bord: #dbe6ee; --lien: #1f6fb2; --primaire: #1f6fb2; --sur-primaire: #ffffff;
+  }
+  [hidden] { display: none !important; }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; background: var(--fond); color: var(--texte); line-height: 1.55;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+  }
+  .barre {
+    background: #0f2430; padding: .7rem 1.2rem; display: flex; align-items: center; gap: .7rem;
+  }
+  .barre img { width: 30px; height: 30px; border-radius: 7px; }
+  .barre a { color: #37b47e; font-weight: 700; text-decoration: none; }
+  main { max-width: 680px; margin: 0 auto; padding: 2.4rem 1.2rem 3rem; }
+  h1 { font-size: 1.65rem; margin: 0 0 .7rem; }
+  h2 { font-size: 1.15rem; margin: 2.2rem 0 .4rem; }
+  p { margin: 0 0 1rem; color: var(--doux); }
+  .actions { display: flex; gap: .6rem; flex-wrap: wrap; margin-top: 1.4rem; }
+  .bouton {
+    display: inline-block; padding: .6rem 1.15rem; border-radius: 10px; font: inherit;
+    font-weight: 600; text-decoration: none; cursor: pointer;
+    background: var(--primaire); color: var(--sur-primaire); border: 1px solid var(--primaire);
+  }
+  .bouton.secondaire { background: transparent; color: var(--texte); border-color: var(--bord); }
+  .bouton:focus-visible, #pages a:focus-visible { outline: 3px solid var(--lien); outline-offset: 2px; }
+  #pages {
+    list-style: none; margin: 0; padding: 0; background: var(--carte);
+    border: 1px solid var(--bord); border-radius: 12px; overflow: hidden;
+  }
+  #pages li + li { border-top: 1px solid var(--bord); }
+  #pages a { display: block; padding: .7rem 1rem; color: var(--lien); text-decoration: none; }
+  #pages small { display: block; color: var(--doux); font-size: .8rem; word-break: break-all; }
+</style>
+</head>
+<body>
+<div class="barre">
+  <img src="/assets/app/icon-192.png" alt="">
+  <a href="/">Jaouad Madkour</a>
+</div>
+<main>
+  <h1>Pas de connexion</h1>
+  <p>Cette page n'a pas encore été ouverte sur cet appareil : elle n'est donc pas
+     disponible hors connexion. Elle s'affichera dès le retour du réseau.</p>
+  <div class="actions">
+    <button class="bouton" type="button" onclick="location.reload()">Réessayer</button>
+    <a class="bouton secondaire" href="/">Accueil</a>
+  </div>
+
+  <section id="deja-lues" hidden>
+    <h2>Disponibles hors connexion</h2>
+    <p>Les pages déjà consultées sur cet appareil restent lisibles sans réseau :</p>
+    <ul id="pages"></ul>
+  </section>
+</main>
+<script>
+  // Recharge d'elle-même quand la connexion revient.
+  window.addEventListener("online", function () { location.reload(); });
+
+  // Liste des pages gardées par sw.js (cache « jm-pages »), les plus récentes d'abord.
+  (async function () {
+    if (!("caches" in window)) return;
+    try {
+      var cache = await caches.open("jm-pages");
+      var cles = (await cache.keys()).reverse();
+      var liste = document.getElementById("pages");
+      var vues = new Set();
+      for (var i = 0; i < cles.length && liste.children.length < 40; i++) {
+        var url = new URL(cles[i].url);
+        if (url.origin !== location.origin) continue;
+        var chemin = url.pathname.replace(/index\.html$/, "");
+        if (vues.has(chemin)) continue;
+        vues.add(chemin);
+        var reponse = await cache.match(cles[i]);
+        if (!reponse || !/text\/html/i.test(reponse.headers.get("content-type") || "")) continue;
+        var html = await reponse.text();
+        if (/http-equiv=["']?refresh/i.test(html)) continue;  // simples redirections
+        var trouve = html.match(/<title[^>]*>([\s\S]*?)<\/title>/i);
+        var titre = trouve
+          ? new DOMParser().parseFromString(trouve[1], "text/html").documentElement.textContent
+          : "";
+        titre = chemin === "/" ? "Accueil"
+          : (titre.replace(/\s+[–-]\s+Jaouad Madkour\s*$/, "").trim() || chemin);
+        var li = document.createElement("li");
+        var a = document.createElement("a");
+        a.href = url.pathname + url.search;  // l'adresse exacte de la copie
+        a.textContent = titre;
+        var petit = document.createElement("small");
+        try { petit.textContent = decodeURI(chemin); } catch (e) { petit.textContent = chemin; }
+        a.appendChild(petit);
+        li.appendChild(a);
+        liste.appendChild(li);
+      }
+      if (liste.children.length) document.getElementById("deja-lues").hidden = false;
+    } catch (e) { /* rien à afficher */ }
+  })();
+</script>
+</body>
+</html>
