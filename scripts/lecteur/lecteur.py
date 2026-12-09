@@ -62,6 +62,20 @@ PARAGRAPHE_ACCUEIL = (
     "panneau de droite."
 )
 
+# Cours découpés en chapitres et sections (cours/parties.yml) : le sommaire
+# regroupe les sections sous le titre de leur chapitre, et les libellés
+# parlent de « section ».
+PARAGRAPHE_ACCUEIL_SECTIONS = (
+    "Chaque section du sommaire, à gauche, ouvre sa page de lecture : le "
+    "contenu détaillé au centre, les diapositives, les polycopiés de la "
+    "section et du chapitre, les exercices corrigés et la vidéo dans le "
+    "panneau de droite."
+)
+
+
+def _unite(parties):
+    return "section" if parties else "chapitre"
+
 # Bloc-titre de la page d'accueil d'un cours (écrit juste après le sommaire).
 DEBUT_ENTETE_ACCUEIL = '<header class="jm-entete-chapitre">'
 
@@ -99,9 +113,12 @@ def entete(titre_page, includes, description=None):
     return "\n".join(lignes) + "\n"
 
 
-def nav_gauche(titre_cours, chapitres, actif, depuis_chapitre):
+def nav_gauche(titre_cours, chapitres, actif, depuis_chapitre, parties=None):
     """Sommaire du cours. `actif` : slug du chapitre courant, ou None pour
-    la page d'accueil. `chapitres` : liste ordonnée de (slug, titre)."""
+    la page d'accueil. `chapitres` : liste ordonnée de (slug, titre).
+    `parties` : liste de dict {numero, titre, poly, sections} (cours/parties.yml),
+    ou None ; les sections y sont regroupées sous le titre de leur chapitre,
+    sans numéro (demande du 25/09/2026)."""
     if depuis_chapitre:
         accueil = '<li><a class="jm-accueil" href="../index.qmd">Présentation du cours</a></li>'
         prefixe = ""
@@ -111,27 +128,39 @@ def nav_gauche(titre_cours, chapitres, actif, depuis_chapitre):
     L = ['<details class="jm-sommaire" open>',
          '<summary class="jm-lecteur-titre-cours">%s</summary>' % titre_cours,
          "<ul>", accueil]
-    for slug, titre in chapitres:
+    def lien(slug, titre):
         cls = "jm-actif" if slug == actif else ""
-        L.append('<li><a class="%s" href="%s%s.qmd">%s</a></li>'
-                 % (cls, prefixe, slug, _esc(titre)))
+        return ('<li><a class="%s" href="%s%s.qmd">%s</a></li>'
+                % (cls, prefixe, slug, _esc(titre)))
+    titres = dict(chapitres)
+    groupees = {s for p in (parties or []) for s in p["sections"]}
+    for slug, titre in chapitres:
+        if slug not in groupees:
+            L.append(lien(slug, titre))
+    for p in parties or []:
+        ouvert = " jm-partie-active" if actif in p["sections"] else ""
+        L.append('<li class="jm-partie%s"><span class="jm-partie-titre">%s</span>' % (ouvert, _esc(p["titre"])))
+        L.append('<ul>')
+        L += [lien(s, titres[s]) for s in p["sections"]]
+        L.append('</ul></li>')
     L += ["</ul>", "</details>", SCRIPT_SOMMAIRE]
     return "\n".join(L)
 
 
-def nav_bas(chapitres, i):
+def nav_bas(chapitres, i, parties=None):
     """Liens précédent / suivant sous le contenu du chapitre i."""
+    prec, suiv = ("Section précédente", "Section suivante") if parties else ("Chapitre précédent", "Chapitre suivant")
     L = ['<div class="jm-lecteur-nav">']
     if i == 0:
         L.append('<a href="../index.qmd">&larr; Présentation du cours</a>')
     else:
         slug, titre = chapitres[i - 1]
-        L.append('<a href="%s.qmd">&larr; Chapitre précédent'
-                 '<span class="jm-nav-label">%s</span></a>' % (slug, _esc(titre)))
+        L.append('<a href="%s.qmd">&larr; %s'
+                 '<span class="jm-nav-label">%s</span></a>' % (slug, prec, _esc(titre)))
     if i < len(chapitres) - 1:
         slug, titre = chapitres[i + 1]
-        L.append('<a class="jm-nav-suivant" href="%s.qmd">Chapitre suivant &rarr;'
-                 '<span class="jm-nav-label">%s</span></a>' % (slug, _esc(titre)))
+        L.append('<a class="jm-nav-suivant" href="%s.qmd">%s &rarr;'
+                 '<span class="jm-nav-label">%s</span></a>' % (slug, suiv, _esc(titre)))
     L.append("</div>")
     return "\n".join(L)
 
@@ -157,10 +186,28 @@ def entete_accueil(titre_cours):
     ])
 
 
-def ressources_mobiles(slug, disponibles, video=None):
-    """Puces de ressources, sous le titre ; affichées sur téléphone seulement."""
-    L = ['<nav class="jm-ressources-mobile" aria-label="Ressources du chapitre">']
+def _ressources(parties, poly_chapitre):
+    """(clé, libellé, gabarit) des ressources d'une page : pour un cours en
+    sections, le polycopié est celui « de la section », suivi de celui du
+    chapitre (`poly_chapitre` : nom du fichier sans « -poly.pdf »)."""
+    if not parties:
+        return list(RESSOURCES)
+    out = []
     for cle, libelle, gabarit in RESSOURCES:
+        if cle == "poly":
+            out.append((cle, "Polycopié de la section", gabarit))
+            if poly_chapitre:
+                out.append(("poly-chapitre", "Polycopié du chapitre", "../ressources/%s-poly.pdf" % poly_chapitre))
+        else:
+            out.append((cle, libelle, gabarit))
+    return out
+
+
+def ressources_mobiles(slug, disponibles, video=None, parties=None, poly_chapitre=None):
+    """Puces de ressources, sous le titre ; affichées sur téléphone seulement."""
+    L = ['<nav class="jm-ressources-mobile" aria-label="%s">'
+         % ("Ressources de la section" if parties else "Ressources du chapitre")]
+    for cle, libelle, gabarit in _ressources(parties, poly_chapitre):
         if cle in disponibles:
             L.append('<a class="jm-ressource" href="%s">%s</a>'
                      % (gabarit.format(slug=slug), libelle))
@@ -170,11 +217,12 @@ def ressources_mobiles(slug, disponibles, video=None):
     return "\n".join(L)
 
 
-def volet_droit(slug, disponibles, video=None):
+def volet_droit(slug, disponibles, video=None, parties=None, poly_chapitre=None):
     """`disponibles` : ensemble des clés de RESSOURCES présentes sur le
     disque. `video` : URL de la vidéo du chapitre, ou None."""
-    L = ['<div class="jm-lecteur-droite">', "<h2>Ressources du chapitre</h2>", "<ul>"]
-    for cle, libelle, gabarit in RESSOURCES:
+    L = ['<div class="jm-lecteur-droite">',
+         "<h2>Ressources de la section</h2>" if parties else "<h2>Ressources du chapitre</h2>", "<ul>"]
+    for cle, libelle, gabarit in _ressources(parties, poly_chapitre):
         if cle in disponibles:
             L.append('<li><a class="jm-ressource" href="%s">%s</a></li>'
                      % (gabarit.format(slug=slug), libelle))
@@ -191,7 +239,7 @@ def volet_droit(slug, disponibles, video=None):
 
 
 def page_chapitre(titre_cours, chapitres, i, fragment, disponibles, video=None,
-                  etiquette=None, description=None):
+                  etiquette=None, description=None, parties=None, poly_chapitre=None):
     """Texte complet de cours/<cours>/chapitres/<slug>.qmd.
 
     `fragment` : contenu HTML du chapitre, normalisé (voir normaliser.py),
@@ -203,35 +251,35 @@ def page_chapitre(titre_cours, chapitres, i, fragment, disponibles, video=None,
         + "\n```{=html}\n"
         + '<div class="jm-lecteur">\n'
         + '<div class="jm-lecteur-gauche">\n'
-        + nav_gauche(titre_cours, chapitres, slug, True) + "\n"
+        + nav_gauche(titre_cours, chapitres, slug, True, parties) + "\n"
         + "</div>\n"
         + '<div class="jm-lecteur-centre">\n'
         + entete_chapitre(titre_cours, titre, etiquette) + "\n"
-        + ressources_mobiles(slug, disponibles, video) + "\n"
+        + ressources_mobiles(slug, disponibles, video, parties, poly_chapitre) + "\n"
         + MARQUE_DEBUT + "\n"
         + insecables_titres(fragment) + "\n"
         + MARQUE_FIN + "\n"
-        + nav_bas(chapitres, i) + "\n"
+        + nav_bas(chapitres, i, parties) + "\n"
         + "</div>\n"
-        + volet_droit(slug, disponibles, video) + "\n"
+        + volet_droit(slug, disponibles, video, parties, poly_chapitre) + "\n"
         + "</div>\n"
         + "```\n"
     )
 
 
-def page_accueil(titre_cours, chapitres, presentation, description=None):
+def page_accueil(titre_cours, chapitres, presentation, description=None, parties=None):
     """Texte complet de cours/<cours>/index.qmd.
 
     `presentation` : le Markdown de présentation du cours (paragraphes
     d'introduction et section « Syllabus »), sans le paragraphe final
     standard, qui est ajouté ici."""
-    corps = presentation.strip("\n") + "\n\n" + PARAGRAPHE_ACCUEIL + "\n"
+    corps = presentation.strip("\n") + "\n\n" + (PARAGRAPHE_ACCUEIL_SECTIONS if parties else PARAGRAPHE_ACCUEIL) + "\n"
     return (
         entete(titre_cours, INCLUDES_ACCUEIL, description)
         + "\n:::: {.jm-lecteur .jm-lecteur-accueil}\n"
         + "::: {.jm-lecteur-gauche}\n"
         + "```{=html}\n"
-        + nav_gauche(titre_cours, chapitres, None, False) + "\n"
+        + nav_gauche(titre_cours, chapitres, None, False, parties) + "\n"
         + "```\n"
         + ":::\n"
         + "::: {.jm-lecteur-centre}\n"

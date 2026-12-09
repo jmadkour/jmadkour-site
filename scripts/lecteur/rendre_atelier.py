@@ -76,12 +76,15 @@ def _cle_unite(nom):
     m = re.fullmatch(r"chapitre(\d+)", nom)
     if m:
         return (1, int(m.group(1)), "")
+    m = re.fullmatch(r"section(\d+)-(\d+)", nom)
+    if m:
+        return (1, int(m.group(1)) * 100 + int(m.group(2)), "")
     return (2, 0, nom)
 
 
 def unites(atelier_cours):
     noms = [f[:-4] for f in os.listdir(atelier_cours)
-            if re.fullmatch(r"(introduction|chapitre\d+|annexe[A-Z]?)\.qmd", f)]
+            if re.fullmatch(r"(introduction|chapitre\d+|section\d+-\d+|annexe[A-Z]?)\.qmd", f)]
     return sorted(noms, key=_cle_unite)
 
 
@@ -101,7 +104,7 @@ def correspondance(cours, atelier_cours):
     erreurs = []
     for u, (slug, titre) in zip(us, chapitres):
         m = re.search(r'^subtitle:\s*["\']?(.*?)["\']?\s*$', lire(os.path.join(atelier_cours, u + ".qmd")), re.M)
-        sous_titre = re.sub(r"^(Introduction|Chapitre\s+\d+|Annexe\s+[A-Z])\s*[:—-]\s*", "", m.group(1)) if m else ""
+        sous_titre = re.sub(r"^(Introduction|Chapitre\s+\d+|Section\s+\d+\.\d+|Annexe\s+[A-Z])\s*[:—-]\s*", "", m.group(1)) if m else ""
         if _norm(sous_titre) != _norm(titre):
             erreurs.append("  %-14s -> %-30s  atelier : « %s »  /  site : « %s »" % (u, slug, sous_titre, titre))
     if erreurs:
@@ -154,6 +157,59 @@ def produire_polycopies(atelier_cours, table, cours):
         pdf = quarto(atelier_cours, u, "pdf", "%s-poly.pdf" % u)
         shutil.move(pdf, os.path.join(dest, slug + "-poly.pdf"))
         print("  polycopié    %-14s -> ressources/%s-poly.pdf" % (u, slug))
+    produire_polycopies_chapitres(atelier_cours, table, cours)
+
+
+# ---------------------------------------------------------------------
+#  Polycopié de chapitre (cours découpés en chapitres et sections,
+#  déclarés dans cours/parties.yml) : les sections du chapitre réunies
+#  en un seul document, chaque section devenant une partie de niveau 1.
+# ---------------------------------------------------------------------
+def _corps_decale(texte):
+    """Corps d'un .qmd sans son en-tête, titres décalés d'un niveau (hors blocs de code)."""
+    corps = re.split(r"^---\s*$", texte, maxsplit=2, flags=re.M)[2]
+    sortie, code = [], False
+    for ligne in corps.split("\n"):
+        if ligne.lstrip().startswith("```"):
+            code = not code
+        elif not code and re.match(r"#{1,5} ", ligne):
+            ligne = "#" + ligne
+        sortie.append(ligne)
+    return "\n".join(sortie)
+
+
+def produire_polycopies_chapitres(atelier_cours, table, cours):
+    chemin = os.path.join(COURS, "parties.yml")
+    parties = (yaml.safe_load(lire(chemin)) or {}).get(cours) if os.path.isfile(chemin) else None
+    if not parties:
+        return
+    dest = os.path.join(COURS, cours, "ressources")
+    unite_de = {slug: u for u, slug, _ in table}
+    for p in parties:
+        entete = lire(os.path.join(atelier_cours, unite_de[p["sections"][0]] + ".qmd"))
+        champ = lambda nom: re.search(r"^%s:.*$" % nom, entete, re.M).group(0)
+        # Le fichier assemblé n'est pas déclaré dans le projet de l'atelier : on lui
+        # recopie les réglages du format pdf, les filtres et la langue.
+        projet = yaml.safe_load(lire(os.path.join(atelier_cours, "_quarto.yml")))
+        reglages = {"format": {"pdf": dict(projet["format"]["pdf"], **{"toc-title": "Plan du chapitre", "toc-depth": 2})},
+                    "filters": projet.get("filters", []), "lang": projet.get("lang", "fr")}
+        lignes = ["---", champ("title"), 'subtitle: "Chapitre %d : %s"' % (p["numero"], p["titre"]),
+                  champ("author"), champ("institute"), champ("date"), champ("date-format"),
+                  yaml.safe_dump(reglages, allow_unicode=True, sort_keys=False).rstrip("\n"), "---", ""]
+        for slug in p["sections"]:
+            texte = lire(os.path.join(atelier_cours, unite_de[slug] + ".qmd"))
+            st = re.search(r'^subtitle:\s*"(.*)"\s*$', texte, re.M).group(1)
+            if slug != p["sections"][0]:
+                lignes += ["\\newpage", ""]
+            lignes += ["# " + st, "", _corps_decale(texte).strip("\n"), ""]
+        base = "poly-chapitre%d" % p["numero"]
+        ecrire(os.path.join(atelier_cours, base + ".qmd"), "\n".join(lignes))
+        try:
+            pdf = quarto(atelier_cours, base, "pdf", base + ".pdf")
+            shutil.move(pdf, os.path.join(dest, p["poly"] + "-poly.pdf"))
+        finally:
+            os.remove(os.path.join(atelier_cours, base + ".qmd"))
+        print("  polycopié    chapitre %d     -> ressources/%s-poly.pdf" % (p["numero"], p["poly"]))
 
 
 # ---------------------------------------------------------------------

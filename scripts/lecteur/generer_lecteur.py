@@ -88,9 +88,12 @@ def presentation(index):
     if "jm-lecteur" in index:
         centre = index.split("::: {.jm-lecteur-centre}\n", 1)[1]
         centre = centre.rsplit(":::\n::::\n", 1)[0].rstrip("\n")
-        if not centre.endswith(lecteur.PARAGRAPHE_ACCUEIL):
+        for final in (lecteur.PARAGRAPHE_ACCUEIL, lecteur.PARAGRAPHE_ACCUEIL_SECTIONS):
+            if centre.endswith(final):
+                centre = centre[: -len(final)].rstrip("\n")
+                break
+        else:
             raise SystemExit("index.qmd : paragraphe final du lecteur introuvable")
-        centre = centre[: -len(lecteur.PARAGRAPHE_ACCUEIL)].rstrip("\n")
         # Bloc-titre visible écrit par lecteur.entete_accueil (depuis le 28/10/2026).
         m = re.match(r"```\{=html\}\n" + re.escape(lecteur.DEBUT_ENTETE_ACCUEIL)
                      + r".*?</header>\n```\n\n", centre, re.S)
@@ -128,16 +131,16 @@ def fragment_brut(brut):
     return normaliser.normaliser_fragment(brut), normaliser.etiquette_depuis_entete(brut)
 
 
-def ressources_presentes(dossier, slug):
+def ressources_presentes(dossier, slug, parties=None, poly_chapitre=None):
     presentes = set()
-    for cle, _, gabarit in lecteur.RESSOURCES:
+    for cle, _, gabarit in lecteur._ressources(parties, poly_chapitre):
         relatif = gabarit.format(slug=slug)[len("../"):]
         if os.path.isfile(os.path.join(dossier, relatif)):
             presentes.add(cle)
     return presentes
 
 
-def traiter(cours, sommaire, videos, fragments, verifier):
+def traiter(cours, sommaire, videos, fragments, verifier, toutes_parties=None):
     dossier = os.path.join(COURS, cours)
     if cours not in sommaire:
         raise SystemExit("%s : absent de cours/chapitres.yml" % cours)
@@ -147,10 +150,12 @@ def traiter(cours, sommaire, videos, fragments, verifier):
     titre = titre_entete(index)
     videos_cours = ((videos.get(cours) or {}).get("chapitres") or {})
 
+    parties = (toutes_parties or {}).get(cours)
+    partie_de = {s: p for p in (parties or []) for s in p["sections"]}
     texte_presentation = presentation(index)
     pages = {index_chemin: lecteur.page_accueil(
         titre, chapitres, texte_presentation,
-        normaliser.description_cours(texte_presentation))}
+        normaliser.description_cours(texte_presentation), parties)}
     manquants = []
     sans_description = []
     for i, (slug, titre_chapitre) in enumerate(chapitres):
@@ -168,8 +173,12 @@ def traiter(cours, sommaire, videos, fragments, verifier):
         # faire franchir à une figure le seuil de l'allègement ; dans l'autre
         # ordre, la page ne serait stable qu'au second passage.
         fragment = alleger_fragment(normaliser.nommer_figures(fragment))
-        dispo = ressources_presentes(dossier, slug)
-        if len(dispo) < len(lecteur.RESSOURCES):
+        p = partie_de.get(slug)
+        poly_ch = p["poly"] if p else None
+        if p and etiquette and not etiquette.startswith("Chapitre"):
+            etiquette = "Chapitre %d · %s" % (p["numero"], etiquette)
+        dispo = ressources_presentes(dossier, slug, parties, poly_ch)
+        if len(dispo) < len(lecteur._ressources(parties, poly_ch)):
             manquants.append(slug)
         video = (videos_cours.get(slug) or "").strip() or None
         description = normaliser.description_chapitre(
@@ -177,7 +186,7 @@ def traiter(cours, sommaire, videos, fragments, verifier):
         if normaliser.premiere_phrase_utile(fragment) is None:
             sans_description.append(slug)
         pages[chemin] = lecteur.page_chapitre(
-            titre, chapitres, i, fragment, dispo, video, etiquette, description)
+            titre, chapitres, i, fragment, dispo, video, etiquette, description, parties, poly_ch)
 
     # Pages de chapitre qui ne correspondent plus à aucun slug.
     dossier_ch = os.path.join(dossier, "chapitres")
@@ -215,6 +224,8 @@ def main():
     args = p.parse_args()
 
     sommaire = yaml.safe_load(lire(os.path.join(COURS, "chapitres.yml")))
+    chemin_parties = os.path.join(COURS, "parties.yml")
+    parties = (yaml.safe_load(lire(chemin_parties)) or {}) if os.path.isfile(chemin_parties) else {}
     chemin_videos = os.path.join(COURS, "liens-video.yml")
     videos = (yaml.safe_load(lire(chemin_videos)) or {}) if os.path.isfile(chemin_videos) else {}
 
@@ -226,7 +237,7 @@ def main():
     if args.fragments and len(liste) > 1:
         p.error("--fragments ne s'utilise qu'avec un seul cours")
 
-    total = sum(traiter(c, sommaire, videos, args.fragments, args.verifier) for c in liste)
+    total = sum(traiter(c, sommaire, videos, args.fragments, args.verifier, parties) for c in liste)
     print()
     print("%d page(s) %s." % (total, "à mettre à jour" if args.verifier else "écrite(s)"))
     return 0

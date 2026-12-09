@@ -30,7 +30,7 @@ _ENTETE = re.compile(
     r'<header class="quarto-title-block default" id="title-block-header">.*?</header>\n?',
     re.S)
 _SOUS_TITRE = re.compile(r'<p class="subtitle lead">(.*?)</p>', re.S)
-_ETIQUETTE = re.compile(r'^\s*(Chapitre\s+\d+|Annexe\s+[A-Z]|Introduction)\s*:')
+_ETIQUETTE = re.compile(r'^\s*(Chapitre\s+\d+|Section\s+\d+\.\d+|Annexe\s+[A-Z]|Introduction)\s*:')
 _BALISE_TITRE = re.compile(r"<(/?)h([1-6])((?:\s[^>]*)?)>")
 _SVG = re.compile(r"<svg\b.*?</svg>", re.S)
 _PARAGRAPHE = re.compile(r"<p>(.*?)</p>", re.S)
@@ -175,7 +175,7 @@ def description_chapitre(titre_cours, etiquette, titre, fragment, limite=200):
     la première phrase de prose du chapitre ; à défaut, du titre."""
     debut = titre_cours
     if etiquette:
-        debut += ", " + (etiquette[0].lower() + etiquette[1:])
+        debut += ", " + etiquette.replace("Chapitre", "chapitre").replace("Section", "section")
     debut += "."
     corps = premiere_phrase_utile(fragment)
     if corps:
