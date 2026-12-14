@@ -1,0 +1,180 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<script id="jm-theme-detect">
+(function () {
+  var t = null;
+  try { t = localStorage.getItem("jm-theme"); } catch (e) {}
+  if (!t) { t = (window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches) ? "dark" : "light"; }
+  document.documentElement.setAttribute("data-theme", t);
+  window.addEventListener("storage", function (e) {
+    if (e.key === "jm-theme" && e.newValue) { document.documentElement.setAttribute("data-theme", e.newValue); }
+  });
+})();
+</script>
+
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Chapitre 17 — L'expected shortfall — Calculatrice interactive</title>
+<style>
+  :root { --cdef: #1F6FB2; --cintu: #B56600; --cex: #1D9E75; --ceco: #1F6FB2; --cgris: #5A5A5A; }
+  * { box-sizing: border-box; }
+  body { font-family: Georgia, "TeX Gyre Pagella", serif; background: #FDFDFD; color: #1a1a1a; max-width: 1150px; margin: 0 auto; padding: 1.5em; }
+  h1 { font-family: "Helvetica Neue", Arial, sans-serif; color: var(--cdef); font-size: 1.5em; border-bottom: 2px solid var(--cdef); padding-bottom: 0.3em; }
+  .sous-titre { color: var(--cgris); font-family: "Helvetica Neue", Arial, sans-serif; margin-top: -0.6em; }
+  .panneau { background: white; border-left: 4px solid var(--cdef); border-radius: 6px; padding: 1em 1.2em; margin: 1em 0; box-shadow: 0 1px 4px rgba(0,0,0,0.08); }
+  .panneau h2 { font-family: "Helvetica Neue", Arial, sans-serif; font-size: 1.05em; color: var(--cdef); margin-top: 0; }
+  label { display: block; margin: 0.6em 0 0.2em; font-size: 0.92em; color: var(--cgris); font-family: "Helvetica Neue", Arial, sans-serif; }
+  input[type=number], select { width: 100%; padding: 0.5em; border: 1px solid #ccc; border-radius: 4px; font-family: "Courier New", monospace; font-size: 0.9em; }
+  textarea { width: 100%; padding: 0.5em; border: 1px solid #ccc; border-radius: 4px; font-family: "Courier New", monospace; font-size: 0.9em; resize: vertical; min-height: 2.4em; }
+  .ligne { display: flex; gap: 1em; flex-wrap: wrap; align-items: flex-start; }
+  .ligne > div { flex: 1; min-width: 150px; }
+  button { margin-top: 1em; background: var(--cdef); color: white; border: none; padding: 0.6em 1.4em; border-radius: 5px; font-family: "Helvetica Neue", Arial, sans-serif; font-weight: bold; cursor: pointer; font-size: 0.95em; }
+  button:hover { background: #17578f; }
+  .erreur { color: #b00020; font-family: "Helvetica Neue", Arial, sans-serif; font-size: 0.9em; margin-top: 0.6em; }
+  .resultat-zone { margin-top: 1em; font-family: "Helvetica Neue", Arial, sans-serif; }
+  .aide { font-size: 0.85em; color: var(--cgris); margin-top: 0; }
+  table.res { border-collapse: collapse; font-family: "Courier New", monospace; font-size: 0.85em; margin-top: 0.6em; width: 100%; }
+  table.res th, table.res td { border: 1px solid #ccc; padding: 0.3em 0.6em; text-align: center; }
+  .valeur { font-size: 1.02em; padding: 0.4em 0.7em; background: var(--cdef); color: white; border-radius: 5px; display: inline-block; margin: 0.2em 0.3em 0.2em 0; }
+  .valeur.ok { background: var(--cex); }
+  .valeur.ko { background: #b00020; }
+</style>
+<style id="jm-theme-override">
+/* Surcharge : palette et typographie du site jmadkour.org, synchronisee
+   avec son bascule clair/sombre (voir script jm-theme-detect ci-dessus).
+   Remplace la palette "polycopie" (violet, serif) utilisee par defaut
+   dans le bloc <style> d'origine de cette page. */
+:root {
+  --cdef: #1f6fb2; --ceco: #1f6fb2; --cex: #1d9e75; --cintu: #b56600; --cgris: #54707f;
+  --bg: #ffffff; --fg: #142a38; --border: #dbe6ee; --card-bg: #f6f9fb; --code-bg: #f3f7fa;
+  --danger: #b00020; --primary-dark: #17578f;
+}
+:root[data-theme="dark"] {
+  --cdef: #3aa0e6; --ceco: #3aa0e6; --cex: #37b47e; --cintu: #e0954a; --cgris: #9db4c0;
+  --bg: #0d1b26; --fg: #e7eef3; --border: #20455a; --card-bg: #13303d; --code-bg: #0f2733;
+  --danger: #e0554a; --primary-dark: #5bb3ef;
+}
+* { box-sizing: border-box; }
+html { background: var(--bg) !important; }
+body {
+  background: var(--bg) !important; color: var(--fg) !important;
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif !important;
+}
+h1, h2, h3, .panneau h2 {
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif !important;
+  color: var(--cdef) !important; border-color: var(--cdef) !important;
+}
+.sous-titre, .aide, label { color: var(--cgris) !important; }
+.panneau {
+  background: var(--card-bg) !important; border: 1px solid var(--border) !important;
+  border-left: 1px solid var(--border) !important; border-radius: 14px !important; box-shadow: none !important;
+}
+input[type=number], input[type=text], select, textarea {
+  background: var(--bg) !important; color: var(--fg) !important; border: 1px solid var(--border) !important;
+}
+button {
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif !important;
+  background: var(--cdef) !important; color: #ffffff !important; border-radius: 8px !important; border: none !important;
+}
+button:hover { background: var(--primary-dark) !important; }
+.erreur { color: var(--danger) !important; }
+table.res, table.res th, table.res td { border-color: var(--border) !important; }
+table.res th { background: var(--card-bg) !important; }
+.valeur { background: var(--cdef) !important; color: #ffffff !important; }
+.valeur.ok { background: var(--cex) !important; }
+.valeur.ko { background: var(--danger) !important; }
+</style>
+</head>
+<body>
+
+<h1>Chapitre 17 — L'expected shortfall</h1>
+<p class="sous-titre">Calculatrice interactive — VaR et ES paramétriques, ES historique, sous-additivité</p>
+
+<div class="panneau">
+  <h2>VaR et ES sous la loi normale ou de Student</h2>
+  <div class="ligne">
+    <div><label for="mu17">μ (%)</label><input type="number" id="mu17" value="0.05" step="0.01"></div>
+    <div><label for="sig17">σ ou √h (%)</label><input type="number" id="sig17" value="1.5" step="0.1" min="0.0001"></div>
+    <div><label for="a17">niveau α (%)</label><input type="number" id="a17" value="2.5" step="0.5" min="0.1" max="20"></div>
+    <div><label for="nu17">degrés de liberté ν (Student, &gt; 2)</label><input type="number" id="nu17" value="5" step="1" min="2.1"></div>
+  </div>
+  <button onclick="es17()">Calculer</button>
+  <div id="res17a" class="resultat-zone"></div>
+</div>
+
+<div class="panneau">
+  <h2>VaR et ES historiques</h2>
+  <p class="aide">Rendements en %, séparés par des espaces (au moins une vingtaine).</p>
+  <textarea id="h17" rows="4">-6.1 -5.4 -4.8 -4.5 -4.2 -3.9 -3.5 -3.1 -2.8 -2.5 -2.1 -1.8 -1.4 -1.1 -0.8 -0.5 -0.2 0.1 0.4 0.7 1.0 1.3 1.6 2.0 2.4</textarea>
+  <div class="ligne"><div><label for="ah17">niveau α (%)</label><input type="number" id="ah17" value="10" step="1" min="1" max="50"></div></div>
+  <button onclick="hist17()">Calculer</button>
+  <div id="res17b" class="resultat-zone"></div>
+</div>
+
+<div class="panneau">
+  <h2>Sous-additivité : deux prêts indépendants</h2>
+  <div class="ligne">
+    <div><label for="p17">probabilité de défaut (%)</label><input type="number" id="p17" value="4" step="0.5" min="0.1" max="50"></div>
+    <div><label for="L17">perte en cas de défaut</label><input type="number" id="L17" value="100" step="10" min="1"></div>
+    <div><label for="as17">niveau α (%)</label><input type="number" id="as17" value="5" step="0.5" min="0.5" max="50"></div>
+  </div>
+  <button onclick="sous17()">Calculer</button>
+  <div id="res17c" class="resultat-zone"></div>
+</div>
+
+<script>
+function phi(x) { return Math.exp(-x * x / 2) / Math.sqrt(2 * Math.PI); }
+function Phi(x) {
+  const s = x >= 0 ? 1 : -1, a = Math.abs(x) / Math.SQRT2, t = 1 / (1 + 0.3275911 * a);
+  const y = 1 - (((((1.061405429 * t - 1.453152027) * t) + 1.421413741) * t - 0.284496736) * t + 0.254829592) * t * Math.exp(-a * a);
+  return 0.5 * (1 + s * y);
+}
+function quantNorm(p) { let lo = -10, hi = 10; for (let i = 0; i < 100; i++) { const m = (lo + hi) / 2; if (Phi(m) < p) lo = m; else hi = m; } return (lo + hi) / 2; }
+function lire(id) { return parseFloat(document.getElementById(id).value); }
+function liste(id) { return document.getElementById(id).value.trim().split(/[\s;]+/).filter(v => v.length).map(v => parseFloat(v.replace(',', '.'))); }
+function f(x, d) { return x.toFixed(d === undefined ? 4 : d); }
+
+function lgamma(z) { const c = [76.18009172947146, -86.50532032941677, 24.01409824083091, -1.231739572450155, 0.1208650973866179e-2, -0.5395239384953e-5];
+  let y = z, x = z, t = x + 5.5; t -= (x + 0.5) * Math.log(t); let s = 1.000000000190015; for (const ci of c) s += ci / ++y; return -t + Math.log(2.5066282746310005 * s / x); }
+function dt(x, nu) { return Math.exp(lgamma((nu + 1) / 2) - lgamma(nu / 2)) / Math.sqrt(nu * Math.PI) * Math.pow(1 + x * x / nu, -(nu + 1) / 2); }
+function pt(x, nu) { // intégration numérique de la densité (Simpson)
+  const a = -60, n = 4000, h = (x - a) / n; let s = dt(a, nu) + dt(x, nu);
+  for (let i = 1; i < n; i++) s += (i % 2 ? 4 : 2) * dt(a + i * h, nu); return s * h / 3; }
+function qt(p, nu) { let lo = -60, hi = 0; for (let i = 0; i < 60; i++) { const m = (lo + hi) / 2; if (pt(m, nu) < p) lo = m; else hi = m; } return (lo + hi) / 2; }
+function es17() {
+  const mu = lire('mu17'), s = lire('sig17'), a = lire('a17') / 100, nu = lire('nu17'), r = document.getElementById('res17a');
+  if ([mu, s, a, nu].some(isNaN) || s <= 0 || a <= 0 || a >= 0.5 || nu <= 2) { r.innerHTML = '<p class="erreur">Valeurs invalides (0 &lt; α &lt; 50 %, ν &gt; 2).</p>'; return; }
+  const z = quantNorm(a), esN = phi(z) / a;
+  const q = qt(a, nu), k = Math.sqrt((nu - 2) / nu), esT = dt(q, nu) / a * (nu + q * q) / (nu - 1) * k;
+  let o = '<table class="res"><tr><th>loi</th><th>multiplicateur VaR</th><th>multiplicateur ES</th><th>VaR (%)</th><th>ES (%)</th></tr>';
+  o += `<tr><td>normale</td><td>${f(-z, 3)}</td><td>${f(esN, 3)}</td><td>${f(-mu - s * z, 3)}</td><td>${f(-mu + s * esN, 3)}</td></tr>`;
+  o += `<tr><td>Student (ν = ${nu})</td><td>${f(-q * k, 3)}</td><td>${f(esT, 3)}</td><td>${f(-mu - s * q * k, 3)}</td><td>${f(-mu + s * esT, 3)}</td></tr></table>`;
+  r.innerHTML = o + '<p class="aide">Loi de Student standardisée (variance 1). Pertes exprimées en nombres positifs.</p>';
+}
+function hist17() {
+  const x = liste('h17').sort((u, v) => u - v), a = lire('ah17') / 100, r = document.getElementById('res17b');
+  if (x.length < 5 || x.some(isNaN) || isNaN(a)) { r.innerHTML = '<p class="erreur">Valeurs invalides.</p>'; return; }
+  const k = Math.max(1, Math.floor(a * x.length)), queue = x.slice(0, k);
+  const es = -queue.reduce((s, v) => s + v, 0) / k;
+  r.innerHTML = `<div class="valeur">${k} observation(s) dans la queue</div><div class="valeur">VaR = ${f(-queue[k - 1], 3)} %</div><div class="valeur">ES = ${f(es, 3)} %</div>`;
+}
+function sous17() {
+  const p = lire('p17') / 100, L = lire('L17'), a = lire('as17') / 100, r = document.getElementById('res17c');
+  if ([p, L, a].some(isNaN) || p <= 0 || p >= 1 || a <= 0 || a >= 1) { r.innerHTML = '<p class="erreur">Valeurs invalides.</p>'; return; }
+  // un prêt : perte L avec proba p
+  const var1 = p > a ? L : 0, es1 = (Math.min(p, a) * L) / a;
+  // deux prêts : 2L avec p², L avec 2p(1-p)
+  const p2 = p * p, p1 = 2 * p * (1 - p);
+  const var2 = p2 > a ? 2 * L : (p2 + p1 > a ? L : 0);
+  const es2 = (Math.min(p2, a) * 2 * L + Math.max(0, Math.min(p1, a - p2)) * L) / a;
+  let o = '<table class="res"><tr><th></th><th>VaR</th><th>ES</th></tr>';
+  o += `<tr><td>un prêt</td><td>${f(var1, 2)}</td><td>${f(es1, 2)}</td></tr><tr><td>somme des deux</td><td>${f(2 * var1, 2)}</td><td>${f(2 * es1, 2)}</td></tr><tr><td>portefeuille</td><td>${f(var2, 2)}</td><td>${f(es2, 2)}</td></tr></table>`;
+  o += `<div class="valeur ${var2 <= 2 * var1 ? 'ok' : 'ko'}">VaR ${var2 <= 2 * var1 ? 'sous-additive' : 'non sous-additive'}</div><div class="valeur ok">ES sous-additive</div>`;
+  r.innerHTML = o;
+}
+
+window.onload = () => { es17(); hist17(); sous17(); };
+</script>
+</body>
+</html>

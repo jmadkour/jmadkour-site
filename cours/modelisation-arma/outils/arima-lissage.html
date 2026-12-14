@@ -1,0 +1,170 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<script id="jm-theme-detect">
+(function () {
+  var t = null;
+  try { t = localStorage.getItem("jm-theme"); } catch (e) {}
+  if (!t) { t = (window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches) ? "dark" : "light"; }
+  document.documentElement.setAttribute("data-theme", t);
+  window.addEventListener("storage", function (e) {
+    if (e.key === "jm-theme" && e.newValue) { document.documentElement.setAttribute("data-theme", e.newValue); }
+  });
+})();
+</script>
+
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Chapitre 16 — ARIMA, SARIMA et lissage exponentiel — Calculatrice interactive</title>
+<style>
+  :root { --cdef: #1F6FB2; --cintu: #B56600; --cex: #1D9E75; --ceco: #1F6FB2; --cgris: #5A5A5A; }
+  * { box-sizing: border-box; }
+  body { font-family: Georgia, "TeX Gyre Pagella", serif; background: #FDFDFD; color: #1a1a1a; max-width: 1150px; margin: 0 auto; padding: 1.5em; }
+  h1 { font-family: "Helvetica Neue", Arial, sans-serif; color: var(--cdef); font-size: 1.5em; border-bottom: 2px solid var(--cdef); padding-bottom: 0.3em; }
+  .sous-titre { color: var(--cgris); font-family: "Helvetica Neue", Arial, sans-serif; margin-top: -0.6em; }
+  .panneau { background: white; border-left: 4px solid var(--cdef); border-radius: 6px; padding: 1em 1.2em; margin: 1em 0; box-shadow: 0 1px 4px rgba(0,0,0,0.08); }
+  .panneau h2 { font-family: "Helvetica Neue", Arial, sans-serif; font-size: 1.05em; color: var(--cdef); margin-top: 0; }
+  label { display: block; margin: 0.6em 0 0.2em; font-size: 0.92em; color: var(--cgris); font-family: "Helvetica Neue", Arial, sans-serif; }
+  input[type=number], textarea { width: 100%; padding: 0.5em; border: 1px solid #ccc; border-radius: 4px; font-family: "Courier New", monospace; font-size: 0.9em; }
+  .ligne { display: flex; gap: 1em; flex-wrap: wrap; align-items: flex-start; }
+  .ligne > div { flex: 1; min-width: 150px; }
+  button { margin-top: 1em; background: var(--cdef); color: white; border: none; padding: 0.6em 1.4em; border-radius: 5px; font-family: "Helvetica Neue", Arial, sans-serif; font-weight: bold; cursor: pointer; font-size: 0.95em; }
+  button:hover { background: #17578f; }
+  .erreur { color: #b00020; font-family: "Helvetica Neue", Arial, sans-serif; font-size: 0.9em; margin-top: 0.6em; }
+  .resultat-zone { margin-top: 1em; font-family: "Helvetica Neue", Arial, sans-serif; }
+  .aide { font-size: 0.85em; color: var(--cgris); margin-top: 0; }
+  table.res { border-collapse: collapse; font-family: "Courier New", monospace; font-size: 0.85em; margin-top: 0.6em; width: 100%; }
+  table.res th, table.res td { border: 1px solid #ccc; padding: 0.3em 0.6em; text-align: center; }
+  .valeur { font-size: 1.02em; padding: 0.4em 0.7em; background: var(--cdef); color: white; border-radius: 5px; display: inline-block; margin: 0.2em 0.3em 0.2em 0; }
+</style>
+<style id="jm-theme-override">
+/* Surcharge : palette et typographie du site jmadkour.org, synchronisee
+   avec son bascule clair/sombre (voir script jm-theme-detect ci-dessus).
+   Remplace la palette "polycopie" (violet, serif) utilisee par defaut
+   dans le bloc <style> d'origine de cette page. */
+:root {
+  --cdef: #1f6fb2; --ceco: #1f6fb2; --cex: #1d9e75; --cintu: #b56600; --cgris: #54707f;
+  --bg: #ffffff; --fg: #142a38; --border: #dbe6ee; --card-bg: #f6f9fb; --code-bg: #f3f7fa;
+  --danger: #b00020; --primary-dark: #17578f;
+}
+:root[data-theme="dark"] {
+  --cdef: #3aa0e6; --ceco: #3aa0e6; --cex: #37b47e; --cintu: #e0954a; --cgris: #9db4c0;
+  --bg: #0d1b26; --fg: #e7eef3; --border: #20455a; --card-bg: #13303d; --code-bg: #0f2733;
+  --danger: #e0554a; --primary-dark: #5bb3ef;
+}
+* { box-sizing: border-box; }
+html { background: var(--bg) !important; }
+body {
+  background: var(--bg) !important; color: var(--fg) !important;
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif !important;
+}
+h1, h2, h3, .panneau h2 {
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif !important;
+  color: var(--cdef) !important; border-color: var(--cdef) !important;
+}
+.sous-titre, .aide, label { color: var(--cgris) !important; }
+.panneau {
+  background: var(--card-bg) !important; border: 1px solid var(--border) !important;
+  border-left: 1px solid var(--border) !important; border-radius: 14px !important; box-shadow: none !important;
+}
+input[type=number], input[type=text], select, textarea {
+  background: var(--bg) !important; color: var(--fg) !important; border: 1px solid var(--border) !important;
+}
+button {
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif !important;
+  background: var(--cdef) !important; color: #ffffff !important; border-radius: 8px !important; border: none !important;
+}
+button:hover { background: var(--primary-dark) !important; }
+.erreur { color: var(--danger) !important; }
+table.res, table.res th, table.res td { border-color: var(--border) !important; }
+table.res th { background: var(--card-bg) !important; }
+.valeur { background: var(--cdef) !important; color: #ffffff !important; }
+.valeur.ok { background: var(--cex) !important; }
+.valeur.ko { background: var(--danger) !important; }
+</style>
+</head>
+<body>
+
+<h1>Chapitre 16 — ARIMA, SARIMA et lissage exponentiel</h1>
+<p class="sous-titre">Calculatrice interactive — marche aléatoire avec dérive, lissage exponentiel simple, méthode de Holt</p>
+
+<div class="panneau">
+  <h2>Marche aléatoire avec dérive : prévision et intervalle</h2>
+  <div class="ligne">
+    <div><label for="yT16">y_T</label><input type="number" id="yT16" value="100" step="0.1"></div>
+    <div><label for="th16">dérive θ</label><input type="number" id="th16" value="0.05" step="0.01"></div>
+    <div><label for="s16">σ_ε²</label><input type="number" id="s16" value="1" step="0.1" min="0.0001"></div>
+    <div><label for="H16">horizon maximal H</label><input type="number" id="H16" value="10" step="1" min="1" max="60"></div>
+  </div>
+  <button onclick="marche16()">Calculer</button>
+  <div id="res16a" class="resultat-zone"></div>
+</div>
+
+<div class="panneau">
+  <h2>Lissage exponentiel simple</h2>
+  <div class="ligne">
+    <div><label for="a16">paramètre a (0 &lt; a &lt; 1)</label><input type="number" id="a16" value="0.4" step="0.05" min="0.01" max="0.99"></div>
+    <div><label for="init16">prévision initiale</label><input type="number" id="init16" value="20" step="0.1"></div>
+  </div>
+  <p class="aide">Observations, séparées par des espaces ou des retours à la ligne.</p>
+  <textarea id="obs16" rows="3">22 19 24 23</textarea>
+  <button onclick="lissage16()">Lisser</button>
+  <div id="res16b" class="resultat-zone"></div>
+</div>
+
+<div class="panneau">
+  <h2>Méthode de Holt : mise à jour et prévisions</h2>
+  <div class="ligne">
+    <div><label for="l16">niveau ℓ_T</label><input type="number" id="l16" value="120" step="0.1"></div>
+    <div><label for="b16">pente b_T</label><input type="number" id="b16" value="2.5" step="0.1"></div>
+    <div><label for="ah16">a</label><input type="number" id="ah16" value="0.5" step="0.05" min="0.01" max="0.99"></div>
+    <div><label for="ch16">c</label><input type="number" id="ch16" value="0.2" step="0.05" min="0.01" max="0.99"></div>
+    <div><label for="y16">nouvelle observation y_{T+1}</label><input type="number" id="y16" value="124" step="0.1"></div>
+  </div>
+  <button onclick="holt16()">Calculer</button>
+  <div id="res16c" class="resultat-zone"></div>
+</div>
+
+<script>
+function Phi(x) {
+  const s = x >= 0 ? 1 : -1, a = Math.abs(x) / Math.SQRT2, t = 1 / (1 + 0.3275911 * a);
+  const y = 1 - (((((1.061405429 * t - 1.453152027) * t) + 1.421413741) * t - 0.284496736) * t + 0.254829592) * t * Math.exp(-a * a);
+  return 0.5 * (1 + s * y);
+}
+function lire(id) { return parseFloat(document.getElementById(id).value); }
+function liste(id) { return document.getElementById(id).value.trim().split(/[\s;]+/).filter(v => v.length).map(v => parseFloat(v.replace(',', '.'))); }
+function f(x, d) { return x.toFixed(d === undefined ? 4 : d); }
+
+function marche16() {
+  const yT = lire('yT16'), th = lire('th16'), s2 = lire('s16'), H = parseInt(document.getElementById('H16').value);
+  const r = document.getElementById('res16a');
+  if ([yT, th, s2, H].some(isNaN) || s2 <= 0 || H < 1) { r.innerHTML = '<p class="erreur">Valeurs invalides.</p>'; return; }
+  let o = '<table class="res"><tr><th>h</th><th>ŷ_{T+h|T}</th><th>V(e_{T+h}) = hσ²</th><th>intervalle à 95 %</th></tr>';
+  for (let h = 1; h <= H; h++) { const y = yT + h * th, v = h * s2, m = 1.96 * Math.sqrt(v);
+    o += `<tr><td>${h}</td><td>${f(y)}</td><td>${f(v)}</td><td>[${f(y - m)} ; ${f(y + m)}]</td></tr>`; }
+  r.innerHTML = o + '</table><p class="aide">La variance de l\'erreur croît sans limite : c\'est la marque d\'une série intégrée.</p>';
+}
+function lissage16() {
+  const a = lire('a16'), p0 = lire('init16'), y = liste('obs16'), r = document.getElementById('res16b');
+  if (isNaN(a) || isNaN(p0) || a <= 0 || a >= 1 || !y.length || y.some(isNaN)) { r.innerHTML = '<p class="erreur">Valeurs invalides.</p>'; return; }
+  let p = p0, o = '<table class="res"><tr><th>t</th><th>y_t</th><th>prévision de y_t</th><th>prévision de y_{t+1}</th></tr>';
+  y.forEach((v, i) => { const q = a * v + (1 - a) * p; o += `<tr><td>${i + 1}</td><td>${v}</td><td>${f(p)}</td><td>${f(q)}</td></tr>`; p = q; });
+  o += '</table>';
+  o += `<div class="valeur">prévision à tous les horizons = ${f(p)}</div>`;
+  o += `<div class="valeur">ARIMA(0,1,1) équivalent : β₁ = ${f(a - 1, 2)}</div>`;
+  r.innerHTML = o;
+}
+function holt16() {
+  const l = lire('l16'), b = lire('b16'), a = lire('ah16'), c = lire('ch16'), y = lire('y16'), r = document.getElementById('res16c');
+  if ([l, b, a, c, y].some(isNaN)) { r.innerHTML = '<p class="erreur">Valeurs invalides.</p>'; return; }
+  const l1 = a * y + (1 - a) * (l + b), b1 = c * (l1 - l) + (1 - c) * b;
+  let o = `<div class="valeur">ŷ_{T+1|T} = ${f(l + b)}</div><div class="valeur">ℓ_{T+1} = ${f(l1)}</div><div class="valeur">b_{T+1} = ${f(b1)}</div>`;
+  o += '<table class="res"><tr><th>h</th><th>prévision depuis T+1</th></tr>';
+  for (let h = 1; h <= 6; h++) o += `<tr><td>${h}</td><td>${f(l1 + h * b1)}</td></tr>`;
+  r.innerHTML = o + '</table>';
+}
+
+window.onload = () => { marche16(); lissage16(); holt16(); };
+</script>
+</body>
+</html>
