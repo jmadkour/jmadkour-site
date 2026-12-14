@@ -1,0 +1,326 @@
+---
+pagetitle: "ARIMA, SARIMA et lissage exponentiel (Économétrie des séries temporelles)"
+description: "Économétrie des séries temporelles, chapitre 16. Un modèle ARMA stationnaire ramène toujours sa prévision vers la moyenne. C’est juste pour des rendements."
+sidebar: false
+toc: false
+page-layout: full
+include-in-header:
+  - ../../../_includes/masquer-titre.html
+  - ../../../_includes/lecteur.html
+---
+
+```{=html}
+<div class="jm-lecteur">
+<div class="jm-lecteur-gauche">
+<details class="jm-sommaire" open>
+<summary class="jm-lecteur-titre-cours">Économétrie des séries temporelles</summary>
+<ul>
+<li><a class="jm-accueil" href="../index.qmd">Présentation du cours</a></li>
+<li><a class="" href="processus-stochastique.qmd">Prix, rendements et processus stochastique</a></li>
+<li><a class="" href="stationnarite.qmd">La stationnarité</a></li>
+<li><a class="" href="bruit-blanc.qmd">Le bruit blanc</a></li>
+<li><a class="" href="operateur-retard.qmd">L&#x27;opérateur retard et l&#x27;écriture polynomiale</a></li>
+<li><a class="" href="processus-ar.qmd">Les processus autorégressifs AR(p)</a></li>
+<li><a class="" href="processus-ma.qmd">Les processus de moyenne mobile MA(q)</a></li>
+<li><a class="" href="processus-arma.qmd">Les processus mixtes ARMA(p,q)</a></li>
+<li><a class="" href="conditions-stationnarite.qmd">Conditions de stationnarité et d&#x27;inversibilité</a></li>
+<li><a class="" href="autocovariance.qmd">Espérance, variance et fonction d&#x27;autocovariance</a></li>
+<li><a class="" href="autocorrelogramme.qmd">Autocorrélation, autocorrélogramme et mémoire</a></li>
+<li><a class="" href="racine-unitaire.qmd">Vérifier la stationnarité</a></li>
+<li><a class="" href="identification.qmd">Box et Jenkins — l&#x27;identification</a></li>
+<li><a class="" href="criteres-information.qmd">Le choix du modèle par les critères d&#x27;information</a></li>
+<li><a class="" href="estimation.qmd">L&#x27;estimation — moindres carrés et maximum de vraisemblance</a></li>
+<li><a class="" href="validation.qmd">La validation, et ce que les résidus révèlent</a></li>
+<li><a class="" href="prevision.qmd">La prévision — ponctuelle, par intervalle, par densité</a></li>
+<li><a class="jm-actif" href="arima-lissage.qmd">ARIMA, SARIMA et lissage exponentiel</a></li>
+<li><a class="" href="evaluation-previsions.qmd">Évaluer et comparer des prévisions</a></li>
+<li><a class="" href="variance-conditionnelle.qmd">Quand la variance change</a></li>
+<li><a class="" href="mise-en-oeuvre-r.qmd">Mise en œuvre sur R</a></li>
+<li><a class="" href="mise-en-oeuvre-python.qmd">Mise en œuvre sur Python</a></li>
+</ul>
+</details>
+<script>(function(){var d=document.currentScript.previousElementSibling,m=window.matchMedia("(max-width:991px)");if(!d)return;if(m.matches)d.removeAttribute("open");d.addEventListener("toggle",function(){if(!m.matches&&!d.open)d.open=true;});})();</script>
+</div>
+<div class="jm-lecteur-centre">
+<header class="jm-entete-chapitre" data-etiquette="Chapitre 16">
+<p class="jm-surtitre"><a href="../index.qmd">Économétrie des séries temporelles</a>&nbsp;· Chapitre 16</p>
+<h1 class="jm-titre-chapitre">ARIMA, SARIMA et lissage exponentiel</h1>
+</header>
+<nav class="jm-ressources-mobile" aria-label="Ressources du chapitre">
+<a class="jm-ressource" href="../slides/arima-lissage.pdf">Diapositives</a>
+<a class="jm-ressource" href="../ressources/arima-lissage-poly.pdf">Polycopié du chapitre</a>
+<a class="jm-ressource" href="../ressources/arima-lissage-exercices-corriges.pdf">Exercices corrigés</a>
+<a class="jm-ressource" href="../outils/arima-lissage.html">Application interactive</a>
+</nav>
+<!-- jm:contenu -->
+
+<section class="level1" id="avant-de-commencer">
+<h2 class="h1">Avant de commencer</h2>
+<section class="level2" id="au-delà-des-séries-stationnaires">
+<h3 class="h2 anchored" data-anchor-id="au-delà-des-séries-stationnaires">Au-delà des séries stationnaires</h3>
+<div class="intuitionbox" title="Ce que le chapitre 15 ne couvre pas">
+<div class="pedago-title">
+Ce que le chapitre 15 ne couvre pas
+</div>
+<p>Un modèle ARMA stationnaire ramène toujours sa prévision vers la moyenne. C’est juste pour des rendements. C’est faux pour un niveau de prix, un nombre de sinistres qui croît d’année en année, ou des ventes qui reviennent chaque été.</p>
+</div>
+<div class="definitionbox" title="Deux familles pour ces séries">
+<div class="pedago-title">
+Deux familles pour ces séries
+</div>
+<ul>
+<li>Les modèles <strong>ARIMA</strong> et <strong>SARIMA</strong> : on rend la série stationnaire par différenciation, puis on applique tout l’appareil ARMA.</li>
+<li>Le <strong>lissage exponentiel</strong> : on décrit directement le niveau, la tendance et la saisonnalité, mis à jour à chaque nouvelle observation.</li>
+</ul>
+</div>
+</section>
+<section class="level2" id="au-delà-des-séries-stationnaires-suite">
+<h3 class="h2 anchored" data-anchor-id="au-delà-des-séries-stationnaires-suite">Au-delà des séries stationnaires (suite)</h3>
+<div class="ecobox" title="Pourquoi les deux">
+<div class="pedago-title">
+Pourquoi les deux
+</div>
+<p>Les deux familles se recoupent en partie, et aucune ne domine l’autre sur toutes les séries. On les met en concurrence, et c’est la qualité des prévisions hors échantillon qui tranche : c’est l’objet du chapitre 17.</p>
+</div>
+</section>
+</section>
+<section class="level1" id="les-modèles-arima">
+<h2 class="h1">Les modèles ARIMA</h2>
+<section class="level2" id="définition">
+<h3 class="h2 anchored" data-anchor-id="définition">Définition</h3>
+<div class="definitionbox" title="Le modèle ARIMA(p,d,q)">
+<div class="pedago-title">
+Le modèle ARIMA(p,d,q)
+</div>
+<p><span class="math inline">y_t</span> suit un ARIMA<span class="math inline">(p,d,q)</span> si sa différence d’ordre <span class="math inline">d</span> suit un ARMA<span class="math inline">(p,q)</span> stationnaire : <span class="math display"> \alpha(L)\,(1-L)^d\,y_t = \theta + \beta(L)\,\varepsilon_t . </span> En pratique, <span class="math inline">d</span> vaut 0, 1, et plus rarement 2.</p>
+</div>
+<div class="intuitionbox" title="Le lien avec le chapitre 10">
+<div class="pedago-title">
+Le lien avec le chapitre 10
+</div>
+<p>Le nombre <span class="math inline">d</span> n’est pas choisi au jugé : c’est le nombre de différenciations nécessaires pour que les tests ADF et KPSS concluent à la stationnarité. Un log-prix est <span class="math inline">I(1)</span> : modéliser ses rendements par un ARMA<span class="math inline">(p,q)</span>, c’est modéliser le log-prix par un ARIMA<span class="math inline">(p,1,q)</span>.</p>
+</div>
+</section>
+<section class="level2" id="prévoir-une-série-intégrée">
+<h3 class="h2 anchored" data-anchor-id="prévoir-une-série-intégrée">Prévoir une série intégrée</h3>
+<div class="definitionbox" title="Prévoir le niveau en cumulant les différences">
+<div class="pedago-title">
+Prévoir le niveau en cumulant les différences
+</div>
+<p>Si <span class="math inline">\Delta y_t</span> suit un ARMA, on prévoit d’abord les différences <span class="math inline">\widehat{\Delta y}_{T+j|T}</span>, puis on les cumule : <span class="math display"> \hat{y}_{T+h|T} = y_T + \sum_{j=1}^{h} \widehat{\Delta y}_{T+j|T} . </span></p>
+</div>
+<div class="examplebox" title="La marche aléatoire avec dérive">
+<div class="pedago-title">
+La marche aléatoire avec dérive
+</div>
+<p><span class="math inline">y_t = \theta + y_{t-1} + \varepsilon_t</span>, soit un ARIMA<span class="math inline">(0,1,0)</span> avec constante. Les différences sont un bruit blanc de moyenne <span class="math inline">\theta</span>, d’où <span class="math display"> \hat{y}_{T+h|T} = y_T + h\,\theta, \qquad \mathrm{V}(e_{T+h}) = h\,\sigma_\varepsilon^2 . </span> Avec <span class="math inline">y_T = 100</span>, <span class="math inline">\theta = 0{,}05</span> et <span class="math inline">\sigma_\varepsilon^2 = 1</span> : la prévision vaut <span class="math inline">100{,}05</span> à un pas, <span class="math inline">101{,}25</span> à 25 pas ; la demi-largeur de l’intervalle à 95 % passe de <span class="math inline">1{,}96</span> à <span class="math inline">9{,}8</span>.</p>
+</div>
+</section>
+<section class="level2" id="prévoir-une-série-intégrée-suite">
+<h3 class="h2 anchored" data-anchor-id="prévoir-une-série-intégrée-suite">Prévoir une série intégrée (suite)</h3>
+<div class="definitionbox" title="La différence essentielle avec le cas stationnaire">
+<div class="pedago-title">
+La différence essentielle avec le cas stationnaire
+</div>
+<p>Pour un ARMA stationnaire, <span class="math inline">\mathrm{V}(e_{T+h})</span> est <strong>bornée</strong> par la variance de la série. Pour une série intégrée, elle <strong>croît sans limite</strong> avec l’horizon : l’incertitude sur un niveau de prix ne cesse de s’élargir.</p>
+</div>
+</section>
+</section>
+<section class="level1" id="les-modèles-sarima">
+<h2 class="h1">Les modèles SARIMA</h2>
+<section class="level2" id="la-saisonnalité">
+<h3 class="h2 anchored" data-anchor-id="la-saisonnalité">La saisonnalité</h3>
+<div class="definitionbox" title="Différence saisonnière">
+<div class="pedago-title">
+Différence saisonnière
+</div>
+<p>Pour une série de période <span class="math inline">s</span> (<span class="math inline">s = 12</span> en mensuel, <span class="math inline">s = 4</span> en trimestriel), la différence saisonnière compare chaque observation à celle de la même saison l’année précédente : <span class="math display"> \Delta_s\,y_t = (1-L^s)\,y_t = y_t - y_{t-s} . </span></p>
+</div>
+<div class="definitionbox" title="Le modèle SARIMA">
+<div class="pedago-title">
+Le modèle SARIMA
+</div>
+<p><span class="math display"> \alpha(L)\,A(L^s)\,(1-L)^d\,(1-L^s)^D\,y_t = \beta(L)\,B(L^s)\,\varepsilon_t , </span> où <span class="math inline">A</span> et <span class="math inline">B</span> sont des polynômes en <span class="math inline">L^s</span>, d’ordres <span class="math inline">P</span> et <span class="math inline">Q</span>. La partie en <span class="math inline">L</span> décrit la dynamique d’un mois sur l’autre, la partie en <span class="math inline">L^s</span> celle d’une année sur l’autre.</p>
+</div>
+</section>
+<section class="level2" id="la-saisonnalité-suite">
+<h3 class="h2 anchored" data-anchor-id="la-saisonnalité-suite">La saisonnalité (suite)</h3>
+<div class="examplebox" title="Le modèle « airline »">
+<div class="pedago-title">
+Le modèle « airline »
+</div>
+<p>Le SARIMA<span class="math inline">(0,1,1)(0,1,1)_{12}</span>, <span class="math display"> (1-L)(1-L^{12})\,y_t = (1+\beta_1 L)(1+B_1 L^{12})\,\varepsilon_t , </span> décrit avec deux paramètres seulement de nombreuses séries mensuelles à tendance et saisonnalité stables : trafic, consommation d’énergie, ventes.</p>
+</div>
+<div class="intuitionbox" title="Identifier les ordres saisonniers">
+<div class="pedago-title">
+Identifier les ordres saisonniers
+</div>
+<p>On applique la méthode de Box et Jenkins aux retards multiples de <span class="math inline">s</span> : des pics de l’ACF et de la PACF aux retards <span class="math inline">12, 24, 36</span> jouent pour <span class="math inline">P</span> et <span class="math inline">Q</span> le rôle que jouent les retards <span class="math inline">1, 2, 3</span> pour <span class="math inline">p</span> et <span class="math inline">q</span>.</p>
+</div>
+</section>
+</section>
+<section class="level1" id="le-lissage-exponentiel">
+<h2 class="h1">Le lissage exponentiel</h2>
+<section class="level2" id="le-lissage-exponentiel-simple">
+<h3 class="h2 anchored" data-anchor-id="le-lissage-exponentiel-simple">Le lissage exponentiel simple</h3>
+<div class="definitionbox" title="La règle de mise à jour">
+<div class="pedago-title">
+La règle de mise à jour
+</div>
+<p>Avec un paramètre de lissage <span class="math inline">0 &lt; a &lt; 1</span> : <span class="math display"> \hat{y}_{T+1|T} = a\,y_T + (1-a)\,\hat{y}_{T|T-1} . </span> La nouvelle prévision est une moyenne pondérée de la dernière observation et de l’ancienne prévision.</p>
+</div>
+<div class="intuitionbox" title="D'où vient le nom">
+<div class="pedago-title">
+D’où vient le nom
+</div>
+<p>En remplaçant de proche en proche, <span class="math display"> \hat{y}_{T+1|T} = a \sum_{j \ge 0} (1-a)^j\, y_{T-j} : </span> les poids décroissent exponentiellement avec l’ancienneté. Un <span class="math inline">a</span> proche de 1 suit les dernières valeurs, un <span class="math inline">a</span> proche de 0 lisse fortement.</p>
+</div>
+</section>
+<section class="level2" id="le-lissage-exponentiel-simple-suite">
+<h3 class="h2 anchored" data-anchor-id="le-lissage-exponentiel-simple-suite">Le lissage exponentiel simple (suite)</h3>
+<div class="examplebox" title="Un calcul">
+<div class="pedago-title">
+Un calcul
+</div>
+<p><span class="math inline">a = 0{,}3</span>, <span class="math inline">y_T = 10</span>, <span class="math inline">\hat{y}_{T|T-1} = 8</span> : <span class="math inline">\hat{y}_{T+1|T} = 0{,}3 \times 10 + 0{,}7 \times 8 = 8{,}6</span>. La prévision est la même à tous les horizons : le lissage simple ne prévoit ni tendance ni saison.</p>
+</div>
+<div class="definitionbox" title="Un ARIMA déguisé">
+<div class="pedago-title">
+Un ARIMA déguisé
+</div>
+<p>Le lissage exponentiel simple donne exactement les prévisions d’un ARIMA<span class="math inline">(0,1,1)</span>, <span class="math display"> \Delta y_t = \varepsilon_t + \beta_1\,\varepsilon_{t-1}, \qquad \beta_1 = a - 1 . </span> Les deux familles se rejoignent ici.</p>
+</div>
+</section>
+<section class="level2" id="holt-et-holt-winters">
+<h3 class="h2 anchored" data-anchor-id="holt-et-holt-winters">Holt et Holt-Winters</h3>
+<div class="definitionbox" title="La méthode de Holt : un niveau et une pente">
+<div class="pedago-title">
+La méthode de Holt : un niveau et une pente
+</div>
+<p><span class="math display"> \ell_T = a\,y_T + (1-a)(\ell_{T-1} + b_{T-1}), \qquad b_T = c\,(\ell_T - \ell_{T-1}) + (1-c)\,b_{T-1}, </span> <span class="math display"> \hat{y}_{T+h|T} = \ell_T + h\,b_T . </span> La prévision prolonge la dernière pente estimée.</p>
+</div>
+<div class="definitionbox" title="Holt-Winters : on ajoute la saison">
+<div class="pedago-title">
+Holt-Winters : on ajoute la saison
+</div>
+<p>Une troisième équation met à jour un indice saisonnier <span class="math inline">s_t</span>, additif (<span class="math inline">\ell_T + h\,b_T + s_{T+h-m}</span>) ou multiplicatif (<span class="math inline">(\ell_T + h\,b_T)\,s_{T+h-m}</span>), où <span class="math inline">m</span> est la période.</p>
+</div>
+</section>
+<section class="level2" id="le-cadre-ets">
+<h3 class="h2 anchored" data-anchor-id="le-cadre-ets">Le cadre ETS</h3>
+<div class="definitionbox" title="Erreur, tendance, saison">
+<div class="pedago-title">
+Erreur, tendance, saison
+</div>
+<p>Hyndman et ses coauteurs ont réécrit toutes ces méthodes comme des <strong>modèles à espace d’états</strong>, notés ETS(E, T, S) : erreur additive ou multiplicative, tendance absente, additive ou amortie, saison absente, additive ou multiplicative.</p>
+</div>
+<div class="intuitionbox" title="Ce que ce cadre apporte">
+<div class="pedago-title">
+Ce que ce cadre apporte
+</div>
+<p>Un modèle, et non plus une recette : on estime les paramètres par <strong>maximum de vraisemblance</strong>, on choisit la forme par <strong>AIC</strong>, et l’on obtient des <strong>intervalles de prévision</strong>. C’est ce que font <code>ets()</code> sous R et <code>ETSModel</code> sous Python.</p>
+</div>
+</section>
+</section>
+<section class="level1" id="choisir-et-relier">
+<h2 class="h1">Choisir et relier</h2>
+<section class="level2" id="arima-ou-lissage-exponentiel">
+<h3 class="h2 anchored" data-anchor-id="arima-ou-lissage-exponentiel">ARIMA ou lissage exponentiel</h3>
+<div class="definitionbox" title="Ce qui les distingue">
+<div class="pedago-title">
+Ce qui les distingue
+</div>
+<table class="caption-top table">
+<colgroup>
+<col style="width: 33%"/>
+<col style="width: 33%"/>
+<col style="width: 33%"/>
+</colgroup>
+<thead>
+<tr class="header">
+<th></th>
+<th>ARIMA / SARIMA</th>
+<th>Lissage exponentiel (ETS)</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>Point de départ</td>
+<td>rendre la série stationnaire</td>
+<td>décrire niveau, tendance, saison</td>
+</tr>
+<tr class="even">
+<td>Identification</td>
+<td>ACF, PACF, critères</td>
+<td>choix de la forme par AIC</td>
+</tr>
+<tr class="odd">
+<td>Séries visées</td>
+<td>dynamique de court terme riche</td>
+<td>tendance et saison dominantes</td>
+</tr>
+</tbody>
+</table>
+</div>
+<div class="intuitionbox" title="Comparer les AIC ne suffit pas">
+<div class="pedago-title">
+Comparer les AIC ne suffit pas
+</div>
+<p>Un AIC d’ARIMA et un AIC d’ETS ne se comparent pas toujours : les vraisemblances ne portent pas sur la même série quand l’ARIMA est différencié. Le juge commun est la <strong>prévision hors échantillon</strong>.</p>
+</div>
+</section>
+<section class="level2" id="le-lien-avec-la-volatilité">
+<h3 class="h2 anchored" data-anchor-id="le-lien-avec-la-volatilité">Le lien avec la volatilité</h3>
+<div class="ecobox" title="RiskMetrics : un lissage exponentiel des carrés">
+<div class="pedago-title">
+RiskMetrics : un lissage exponentiel des carrés
+</div>
+<p>La méthode RiskMetrics, utilisée pour la Value at Risk, estime la variance du jour par <span class="math display"> \hat\sigma_t^2 = \lambda\,\hat\sigma_{t-1}^2 + (1-\lambda)\,r_{t-1}^2, \qquad \lambda = 0{,}94 . </span> C’est un lissage exponentiel simple appliqué aux <strong>rendements au carré</strong>. Le cours d’économétrie financière montrera que c’est aussi un cas particulier de modèle GARCH.</p>
+</div>
+</section>
+</section>
+<section class="level1" id="synthèse">
+<h2 class="h1">Synthèse</h2>
+<section class="level2" id="ce-quil-faut-retenir">
+<h3 class="h2 anchored" data-anchor-id="ce-quil-faut-retenir">Ce qu’il faut retenir</h3>
+<div class="definitionbox" title="L'essentiel du chapitre 16">
+<div class="pedago-title">
+L’essentiel du chapitre 16
+</div>
+<ul>
+<li>ARIMA<span class="math inline">(p,d,q)</span> : un ARMA sur la série différenciée <span class="math inline">d</span> fois ; <span class="math inline">d</span> vient des tests du chapitre 10.</li>
+<li>La prévision d’une série intégrée cumule les prévisions des différences ; sa variance d’erreur <strong>croît sans limite</strong>.</li>
+<li>SARIMA : différence saisonnière <span class="math inline">\Delta_s</span> et polynômes en <span class="math inline">L^s</span> ; le modèle « airline » en est l’exemple type.</li>
+<li>Lissage exponentiel simple : poids géométriques, équivalent à un ARIMA<span class="math inline">(0,1,1)</span>.</li>
+<li>Holt ajoute une pente, Holt-Winters une saison ; le cadre ETS en fait des modèles estimables.</li>
+<li>RiskMetrics est un lissage exponentiel des rendements au carré.</li>
+</ul>
+</div>
+<div class="intuitionbox" title="Vers le chapitre 17">
+<div class="pedago-title">
+Vers le chapitre 17
+</div>
+<p>Nous disposons maintenant de plusieurs modèles candidats pour la même série. Reste à savoir lequel prévoit le mieux, et si l’écart entre deux méthodes est réel ou dû au hasard.</p>
+</div>
+</section>
+</section>
+
+<!-- /jm:contenu -->
+<div class="jm-lecteur-nav">
+<a href="prevision.qmd">&larr; Chapitre précédent<span class="jm-nav-label">La prévision — ponctuelle, par intervalle, par densité</span></a>
+<a class="jm-nav-suivant" href="evaluation-previsions.qmd">Chapitre suivant &rarr;<span class="jm-nav-label">Évaluer et comparer des prévisions</span></a>
+</div>
+</div>
+<div class="jm-lecteur-droite">
+<h2>Ressources du chapitre</h2>
+<ul>
+<li><a class="jm-ressource" href="../slides/arima-lissage.pdf">Diapositives</a></li>
+<li><a class="jm-ressource" href="../ressources/arima-lissage-poly.pdf">Polycopié du chapitre</a></li>
+<li><a class="jm-ressource" href="../ressources/arima-lissage-exercices-corriges.pdf">Exercices corrigés</a></li>
+<li><a class="jm-ressource" href="../outils/arima-lissage.html">Application interactive</a></li>
+<li><span class="jm-indisponible">— Vidéo</span></li>
+<li><span class="jm-reserve">QCM (bientôt)</span></li>
+</ul>
+</div>
+</div>
+```

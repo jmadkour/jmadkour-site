@@ -1,0 +1,299 @@
+---
+pagetitle: "L'expected shortfall (Économétrie financière)"
+description: "Économétrie financière, chapitre 17. La VaR à 1 % répond à une seule question : quelle perte ne sera dépassée qu’un jour sur cent ? Elle ne dit rien de l’ampleur de la perte ce jour-là."
+sidebar: false
+toc: false
+page-layout: full
+include-in-header:
+  - ../../../_includes/masquer-titre.html
+  - ../../../_includes/lecteur.html
+---
+
+```{=html}
+<div class="jm-lecteur">
+<div class="jm-lecteur-gauche">
+<details class="jm-sommaire" open>
+<summary class="jm-lecteur-titre-cours">Économétrie financière</summary>
+<ul>
+<li><a class="jm-accueil" href="../index.qmd">Présentation du cours</a></li>
+<li><a class="" href="faits-stylises.qmd">Mandelbrot et les faits stylisés des rendements</a></li>
+<li><a class="" href="clusters-effet-levier.qmd">Regroupement de la volatilité et effet de levier</a></li>
+<li><a class="" href="variance-conditionnelle.qmd">Le cadre de la variance conditionnelle</a></li>
+<li><a class="" href="modele-arch.qmd">Le modèle ARCH(q) d&#x27;Engle</a></li>
+<li><a class="" href="proprietes-arch.qmd">Propriétés statistiques de l&#x27;ARCH</a></li>
+<li><a class="" href="detecter-arch.qmd">Détecter et identifier un effet ARCH</a></li>
+<li><a class="" href="modele-garch.qmd">Le modèle GARCH(p,q) de Bollerslev</a></li>
+<li><a class="" href="persistance.qmd">Stationnarité, persistance et variance de long terme</a></li>
+<li><a class="" href="dualite-arma.qmd">La dualité GARCH et ARMA sur les carrés</a></li>
+<li><a class="" href="loi-innovations.qmd">La loi des innovations</a></li>
+<li><a class="" href="egarch.qmd">L&#x27;effet de levier et l&#x27;EGARCH de Nelson</a></li>
+<li><a class="" href="gjr-tgarch.qmd">GJR-GARCH, TGARCH et la courbe d&#x27;impact</a></li>
+<li><a class="" href="igarch-memoire-longue.qmd">IGARCH, GARCH-M et la mémoire longue</a></li>
+<li><a class="" href="estimation.qmd">L&#x27;estimation par quasi-maximum de vraisemblance</a></li>
+<li><a class="" href="validation.qmd">La validation d&#x27;un modèle de volatilité</a></li>
+<li><a class="" href="prevision-volatilite.qmd">La prévision de volatilité</a></li>
+<li><a class="" href="value-at-risk.qmd">De la volatilité à la Value at Risk</a></li>
+<li><a class="jm-actif" href="expected-shortfall.qmd">L&#x27;expected shortfall</a></li>
+<li><a class="" href="comparer-var.qmd">Comparer et choisir des modèles de VaR</a></li>
+<li><a class="" href="mise-en-oeuvre-r.qmd">Mise en œuvre sur R</a></li>
+<li><a class="" href="mise-en-oeuvre-python.qmd">Mise en œuvre sur Python</a></li>
+<li><a class="" href="etude-de-cas-r.qmd">Étude de cas sur données réelles — R</a></li>
+<li><a class="" href="etude-de-cas-python.qmd">Étude de cas sur données réelles — Python</a></li>
+</ul>
+</details>
+<script>(function(){var d=document.currentScript.previousElementSibling,m=window.matchMedia("(max-width:991px)");if(!d)return;if(m.matches)d.removeAttribute("open");d.addEventListener("toggle",function(){if(!m.matches&&!d.open)d.open=true;});})();</script>
+</div>
+<div class="jm-lecteur-centre">
+<header class="jm-entete-chapitre" data-etiquette="Chapitre 17">
+<p class="jm-surtitre"><a href="../index.qmd">Économétrie financière</a>&nbsp;· Chapitre 17</p>
+<h1 class="jm-titre-chapitre">L&#x27;expected shortfall</h1>
+</header>
+<nav class="jm-ressources-mobile" aria-label="Ressources du chapitre">
+<a class="jm-ressource" href="../slides/expected-shortfall.pdf">Diapositives</a>
+<a class="jm-ressource" href="../ressources/expected-shortfall-poly.pdf">Polycopié du chapitre</a>
+<a class="jm-ressource" href="../ressources/expected-shortfall-exercices-corriges.pdf">Exercices corrigés</a>
+<a class="jm-ressource" href="../outils/expected-shortfall.html">Application interactive</a>
+</nav>
+<!-- jm:contenu -->
+
+<section class="level1" id="avant-de-commencer">
+<h2 class="h1">Avant de commencer</h2>
+<section class="level2" id="ce-que-la-var-ne-dit-pas">
+<h3 class="h2 anchored" data-anchor-id="ce-que-la-var-ne-dit-pas">Ce que la VaR ne dit pas</h3>
+<div class="intuitionbox" title="Un seuil, pas une perte">
+<div class="pedago-title">
+Un seuil, pas une perte
+</div>
+<p>La VaR à 1 % répond à une seule question : quelle perte ne sera dépassée qu’un jour sur cent ? Elle ne dit rien de l’ampleur de la perte <strong>ce jour-là</strong>. Deux portefeuilles de même VaR peuvent perdre, dans le pire des cas, 3 % pour l’un et 30 % pour l’autre.</p>
+</div>
+<div class="definitionbox" title="La question de ce chapitre">
+<div class="pedago-title">
+La question de ce chapitre
+</div>
+<p>Quand la VaR est dépassée, combien perd-on <strong>en moyenne</strong> ? C’est l’expected shortfall, que la réglementation bancaire a substituée à la VaR pour le risque de marché.</p>
+</div>
+</section>
+</section>
+<section class="level1" id="définition-et-propriétés">
+<h2 class="h1">Définition et propriétés</h2>
+<section class="level2" id="la-définition">
+<h3 class="h2 anchored" data-anchor-id="la-définition">La définition</h3>
+<div class="definitionbox" title="Expected shortfall (ES)">
+<div class="pedago-title">
+Expected shortfall (ES)
+</div>
+<p><span class="math display"> \mathrm{ES}_{\alpha} = -\,\mathrm{E}\big[r \mid r &lt; -\mathrm{VaR}_{\alpha}\big] = \frac{1}{\alpha}\int_0^{\alpha} \mathrm{VaR}_u\,du . </span> C’est la perte moyenne au-delà de la VaR, ou, de façon équivalente, la moyenne des VaR de tous les niveaux plus extrêmes que <span class="math inline">\alpha</span>.</p>
+</div>
+<div class="intuitionbox" title="Toujours au-dessus de la VaR">
+<div class="pedago-title">
+Toujours au-dessus de la VaR
+</div>
+<p>Comme on fait la moyenne des pertes <strong>qui dépassent</strong> la VaR, on a toujours <span class="math inline">\mathrm{ES}_{\alpha} \ge \mathrm{VaR}_{\alpha}</span>. L’écart entre les deux mesure l’épaisseur de la queue.</p>
+</div>
+</section>
+<section class="level2" id="une-mesure-cohérente">
+<h3 class="h2 anchored" data-anchor-id="une-mesure-cohérente">Une mesure cohérente</h3>
+<div class="definitionbox" title="La sous-additivité (Artzner, Delbaen, Eber et Heath, 1999)">
+<div class="pedago-title">
+La sous-additivité (Artzner, Delbaen, Eber et Heath, 1999)
+</div>
+<p>Une mesure de risque <span class="math inline">\rho</span> est sous-additive si <span class="math display"> \rho(A + B) \le \rho(A) + \rho(B) : </span> le risque d’un portefeuille ne dépasse pas la somme des risques de ses composantes. C’est la traduction mathématique de la diversification. L’ES la vérifie toujours ; la VaR, pas toujours.</p>
+</div>
+<div class="examplebox" title="La VaR peut punir la diversification">
+<div class="pedago-title">
+La VaR peut punir la diversification
+</div>
+<p>Deux prêts indépendants perdent chacun 100 avec une probabilité de 4 %, rien sinon.</p>
+<ul>
+<li>Pris seul, chaque prêt perd plus de 0 avec une probabilité de 4 % &lt; 5 % : sa VaR à 5 % vaut <strong>0</strong>.</li>
+<li>Ensemble, la probabilité qu’au moins un prêt fasse défaut vaut <span class="math inline">1 - 0{,}96^2 = 7{,}84\,\%</span> &gt; 5 % : la VaR à 5 % du portefeuille vaut <strong>100</strong>.</li>
+</ul>
+<p>La VaR du portefeuille (100) dépasse la somme des VaR (0) : la diversification semble augmenter le risque.</p>
+</div>
+</section>
+</section>
+<section class="level1" id="calculer-lexpected-shortfall">
+<h2 class="h1">Calculer l’expected shortfall</h2>
+<section class="level2" id="sous-la-loi-normale">
+<h3 class="h2 anchored" data-anchor-id="sous-la-loi-normale">Sous la loi normale</h3>
+<div class="definitionbox" title="La formule">
+<div class="pedago-title">
+La formule
+</div>
+<p>Si <span class="math inline">r \sim \mathcal{N}(\mu, \sigma^2)</span> et si <span class="math inline">\varphi</span> est la densité de la loi normale centrée réduite, de quantile <span class="math inline">z_\alpha</span> : <span class="math display"> \mathrm{VaR}_{\alpha} = -\mu - \sigma\,z_{\alpha}, \qquad \mathrm{ES}_{\alpha} = -\mu + \sigma\,\frac{\varphi(z_{\alpha})}{\alpha} . </span></p>
+</div>
+<div class="examplebox" title="Les multiplicateurs de $\sigma$ (avec $\mu = 0$)">
+<div class="pedago-title">
+Les multiplicateurs de <span class="math inline">\sigma</span> (avec <span class="math inline">\mu = 0</span>)
+</div>
+<table class="caption-top table">
+<thead>
+<tr class="header">
+<th><span class="math inline">\alpha</span></th>
+<th style="text-align: right;">VaR</th>
+<th style="text-align: right;">ES</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>5 %</td>
+<td style="text-align: right;"><span class="math inline">1{,}645\,\sigma</span></td>
+<td style="text-align: right;"><span class="math inline">2{,}063\,\sigma</span></td>
+</tr>
+<tr class="even">
+<td>2,5 %</td>
+<td style="text-align: right;"><span class="math inline">1{,}960\,\sigma</span></td>
+<td style="text-align: right;"><span class="math inline">2{,}338\,\sigma</span></td>
+</tr>
+<tr class="odd">
+<td>1 %</td>
+<td style="text-align: right;"><span class="math inline">2{,}326\,\sigma</span></td>
+<td style="text-align: right;"><span class="math inline">2{,}665\,\sigma</span></td>
+</tr>
+</tbody>
+</table>
+</div>
+</section>
+<section class="level2" id="sous-la-loi-normale-suite">
+<h3 class="h2 anchored" data-anchor-id="sous-la-loi-normale-suite">Sous la loi normale (suite)</h3>
+<div class="intuitionbox" title="Pourquoi 97,5 %">
+<div class="pedago-title">
+Pourquoi 97,5 %
+</div>
+<p>Sous la loi normale, l’ES à 2,5 % (<span class="math inline">2{,}338\,\sigma</span>) vaut presque exactement la VaR à 1 % (<span class="math inline">2{,}326\,\sigma</span>). En passant de la VaR à 99 % à l’ES à 97,5 %, le régulateur a gardé le même niveau d’exigence pour une loi normale, tout en le relevant quand les queues sont épaisses.</p>
+</div>
+</section>
+<section class="level2" id="sous-la-loi-de-student">
+<h3 class="h2 anchored" data-anchor-id="sous-la-loi-de-student">Sous la loi de Student</h3>
+<div class="definitionbox" title="Une queue plus épaisse">
+<div class="pedago-title">
+Une queue plus épaisse
+</div>
+<p>Pour une loi de Student standardisée à <span class="math inline">\nu</span> degrés de liberté, l’ES s’écarte davantage de la VaR. Avec <span class="math inline">\nu = 5</span> :</p>
+<table class="caption-top table">
+<thead>
+<tr class="header">
+<th><span class="math inline">\alpha</span></th>
+<th style="text-align: right;">VaR</th>
+<th style="text-align: right;">ES</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>2,5 %</td>
+<td style="text-align: right;"><span class="math inline">1{,}991\,\sigma</span></td>
+<td style="text-align: right;"><span class="math inline">2{,}728\,\sigma</span></td>
+</tr>
+<tr class="even">
+<td>1 %</td>
+<td style="text-align: right;"><span class="math inline">2{,}606\,\sigma</span></td>
+<td style="text-align: right;"><span class="math inline">3{,}449\,\sigma</span></td>
+</tr>
+</tbody>
+</table>
+</div>
+<div class="ecobox" title="Ce que cela change">
+<div class="pedago-title">
+Ce que cela change
+</div>
+<p>À 2,5 %, la VaR de la loi de Student dépasse à peine celle de la loi normale (<span class="math inline">1{,}991</span> contre <span class="math inline">1{,}960</span>). L’ES, elle, est supérieure de 17 % (<span class="math inline">2{,}728</span> contre <span class="math inline">2{,}338</span>). L’ES voit la queue ; la VaR la voit à peine.</p>
+</div>
+</section>
+<section class="level2" id="sous-un-modèle-garch">
+<h3 class="h2 anchored" data-anchor-id="sous-un-modèle-garch">Sous un modèle GARCH</h3>
+<div class="definitionbox" title="Le même calcul, avec la variance du jour">
+<div class="pedago-title">
+Le même calcul, avec la variance du jour
+</div>
+<p><span class="math display"> \mathrm{ES}_{\alpha, T+1} = -\hat\mu + \sqrt{\hat h_{T+1|T}}\;\mathrm{ES}^{z}_{\alpha} , </span> où <span class="math inline">\mathrm{ES}^{z}_{\alpha}</span> est l’ES de la loi des innovations standardisées <span class="math inline">z_t</span> : loi normale, de Student, ou loi empirique des résidus standardisés.</p>
+</div>
+<div class="definitionbox" title="Par simulation historique filtrée">
+<div class="pedago-title">
+Par simulation historique filtrée
+</div>
+<ol type="1">
+<li>Calculer les résidus standardisés <span class="math inline">\hat z_t = \hat\varepsilon_t / \sqrt{\hat h_t}</span>.</li>
+<li>Prendre la moyenne des <span class="math inline">\hat z_t</span> inférieurs à leur quantile empirique d’ordre <span class="math inline">\alpha</span> : c’est <span class="math inline">-\mathrm{ES}^{z}_{\alpha}</span>.</li>
+<li>Multiplier par <span class="math inline">\sqrt{\hat h_{T+1|T}}</span> et ajouter <span class="math inline">-\hat\mu</span>.</li>
+</ol>
+</div>
+</section>
+</section>
+<section class="level1" id="lexpected-shortfall-dans-la-réglementation">
+<h2 class="h1">L’expected shortfall dans la réglementation</h2>
+<section class="level2" id="bâle-iii">
+<h3 class="h2 anchored" data-anchor-id="bâle-iii">Bâle III</h3>
+<div class="ecobox" title="La revue fondamentale du portefeuille de négociation">
+<div class="pedago-title">
+La revue fondamentale du portefeuille de négociation
+</div>
+<p>Depuis la réforme dite FRTB, publiée en 2016 par le Comité de Bâle, le risque de marché des banques est mesuré par l’<strong>ES à 97,5 %</strong> et non plus par la VaR à 99 %. L’horizon de base est de 10 jours, allongé pour les actifs moins liquides.</p>
+</div>
+<div class="intuitionbox" title="Passer d'un jour à dix jours">
+<div class="pedago-title">
+Passer d’un jour à dix jours
+</div>
+<p>Si les rendements quotidiens sont indépendants et de même loi normale, l’ES à 10 jours vaut l’ES à un jour multipliée par <span class="math inline">\sqrt{10} \approx 3{,}16</span>. Avec un GARCH, la variance n’est pas constante : on cumule plutôt les variances prévues <span class="math inline">\hat h_{T+1|T}, \ldots, \hat h_{T+10|T}</span>.</p>
+</div>
+</section>
+<section class="level2" id="la-difficulté-du-backtesting">
+<h3 class="h2 anchored" data-anchor-id="la-difficulté-du-backtesting">La difficulté du backtesting</h3>
+<div class="definitionbox" title="Pourquoi l'ES est plus difficile à valider">
+<div class="pedago-title">
+Pourquoi l’ES est plus difficile à valider
+</div>
+<p>Pour valider une VaR, il suffit de <strong>compter</strong> les dépassements. Pour une ES, il faut juger la <strong>taille</strong> des pertes au-delà de la VaR, qui sont peu nombreuses. Les tests existent (Acerbi et Székely, 2014), mais demandent plus de données.</p>
+</div>
+<div class="ecobox" title="En pratique">
+<div class="pedago-title">
+En pratique
+</div>
+<p>La réglementation calcule le capital avec l’ES, mais elle valide les modèles en comptant les dépassements de la VaR à 97,5 % et à 99 %. C’est l’objet du chapitre 18.</p>
+</div>
+</section>
+</section>
+<section class="level1" id="synthèse">
+<h2 class="h1">Synthèse</h2>
+<section class="level2" id="ce-quil-faut-retenir">
+<h3 class="h2 anchored" data-anchor-id="ce-quil-faut-retenir">Ce qu’il faut retenir</h3>
+<div class="definitionbox" title="L'essentiel du chapitre 17">
+<div class="pedago-title">
+L’essentiel du chapitre 17
+</div>
+<ul>
+<li><span class="math inline">\mathrm{ES}_\alpha</span> est la perte moyenne au-delà de la VaR ; toujours <span class="math inline">\mathrm{ES}_\alpha \ge \mathrm{VaR}_\alpha</span>.</li>
+<li>L’ES est sous-additive ; la VaR peut ne pas l’être et pénaliser la diversification.</li>
+<li>Loi normale : <span class="math inline">\mathrm{ES}_\alpha = -\mu + \sigma\,\varphi(z_\alpha)/\alpha</span> ; l’ES à 2,5 % vaut presque la VaR à 1 %.</li>
+<li>Les queues épaisses écartent fortement l’ES de la VaR.</li>
+<li>Sous GARCH : <span class="math inline">\mathrm{ES}_{T+1} = -\hat\mu + \sqrt{\hat h_{T+1|T}}\,\mathrm{ES}^z_\alpha</span>.</li>
+<li>Bâle III utilise l’ES à 97,5 % ; sa validation reste plus délicate que celle de la VaR.</li>
+</ul>
+</div>
+<div class="intuitionbox" title="Vers le chapitre 18">
+<div class="pedago-title">
+Vers le chapitre 18
+</div>
+<p>Plusieurs méthodes de VaR passent souvent les tests de Kupiec et de Christoffersen. Pour choisir entre elles, il faut les comparer, sur les mêmes données et hors échantillon.</p>
+</div>
+</section>
+</section>
+
+<!-- /jm:contenu -->
+<div class="jm-lecteur-nav">
+<a href="value-at-risk.qmd">&larr; Chapitre précédent<span class="jm-nav-label">De la volatilité à la Value at Risk</span></a>
+<a class="jm-nav-suivant" href="comparer-var.qmd">Chapitre suivant &rarr;<span class="jm-nav-label">Comparer et choisir des modèles de VaR</span></a>
+</div>
+</div>
+<div class="jm-lecteur-droite">
+<h2>Ressources du chapitre</h2>
+<ul>
+<li><a class="jm-ressource" href="../slides/expected-shortfall.pdf">Diapositives</a></li>
+<li><a class="jm-ressource" href="../ressources/expected-shortfall-poly.pdf">Polycopié du chapitre</a></li>
+<li><a class="jm-ressource" href="../ressources/expected-shortfall-exercices-corriges.pdf">Exercices corrigés</a></li>
+<li><a class="jm-ressource" href="../outils/expected-shortfall.html">Application interactive</a></li>
+<li><span class="jm-indisponible">— Vidéo</span></li>
+<li><span class="jm-reserve">QCM (bientôt)</span></li>
+</ul>
+</div>
+</div>
+```

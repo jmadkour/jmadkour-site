@@ -1,0 +1,281 @@
+---
+pagetitle: "Évaluer et comparer des prévisions (Économétrie des séries temporelles)"
+description: "Économétrie des séries temporelles, chapitre 17. Un modèle est estimé pour coller aux données qu’il a vues. Plus il a de paramètres, mieux il y colle, y compris au bruit."
+sidebar: false
+toc: false
+page-layout: full
+include-in-header:
+  - ../../../_includes/masquer-titre.html
+  - ../../../_includes/lecteur.html
+---
+
+```{=html}
+<div class="jm-lecteur">
+<div class="jm-lecteur-gauche">
+<details class="jm-sommaire" open>
+<summary class="jm-lecteur-titre-cours">Économétrie des séries temporelles</summary>
+<ul>
+<li><a class="jm-accueil" href="../index.qmd">Présentation du cours</a></li>
+<li><a class="" href="processus-stochastique.qmd">Prix, rendements et processus stochastique</a></li>
+<li><a class="" href="stationnarite.qmd">La stationnarité</a></li>
+<li><a class="" href="bruit-blanc.qmd">Le bruit blanc</a></li>
+<li><a class="" href="operateur-retard.qmd">L&#x27;opérateur retard et l&#x27;écriture polynomiale</a></li>
+<li><a class="" href="processus-ar.qmd">Les processus autorégressifs AR(p)</a></li>
+<li><a class="" href="processus-ma.qmd">Les processus de moyenne mobile MA(q)</a></li>
+<li><a class="" href="processus-arma.qmd">Les processus mixtes ARMA(p,q)</a></li>
+<li><a class="" href="conditions-stationnarite.qmd">Conditions de stationnarité et d&#x27;inversibilité</a></li>
+<li><a class="" href="autocovariance.qmd">Espérance, variance et fonction d&#x27;autocovariance</a></li>
+<li><a class="" href="autocorrelogramme.qmd">Autocorrélation, autocorrélogramme et mémoire</a></li>
+<li><a class="" href="racine-unitaire.qmd">Vérifier la stationnarité</a></li>
+<li><a class="" href="identification.qmd">Box et Jenkins — l&#x27;identification</a></li>
+<li><a class="" href="criteres-information.qmd">Le choix du modèle par les critères d&#x27;information</a></li>
+<li><a class="" href="estimation.qmd">L&#x27;estimation — moindres carrés et maximum de vraisemblance</a></li>
+<li><a class="" href="validation.qmd">La validation, et ce que les résidus révèlent</a></li>
+<li><a class="" href="prevision.qmd">La prévision — ponctuelle, par intervalle, par densité</a></li>
+<li><a class="" href="arima-lissage.qmd">ARIMA, SARIMA et lissage exponentiel</a></li>
+<li><a class="jm-actif" href="evaluation-previsions.qmd">Évaluer et comparer des prévisions</a></li>
+<li><a class="" href="variance-conditionnelle.qmd">Quand la variance change</a></li>
+<li><a class="" href="mise-en-oeuvre-r.qmd">Mise en œuvre sur R</a></li>
+<li><a class="" href="mise-en-oeuvre-python.qmd">Mise en œuvre sur Python</a></li>
+</ul>
+</details>
+<script>(function(){var d=document.currentScript.previousElementSibling,m=window.matchMedia("(max-width:991px)");if(!d)return;if(m.matches)d.removeAttribute("open");d.addEventListener("toggle",function(){if(!m.matches&&!d.open)d.open=true;});})();</script>
+</div>
+<div class="jm-lecteur-centre">
+<header class="jm-entete-chapitre" data-etiquette="Chapitre 17">
+<p class="jm-surtitre"><a href="../index.qmd">Économétrie des séries temporelles</a>&nbsp;· Chapitre 17</p>
+<h1 class="jm-titre-chapitre">Évaluer et comparer des prévisions</h1>
+</header>
+<nav class="jm-ressources-mobile" aria-label="Ressources du chapitre">
+<a class="jm-ressource" href="../slides/evaluation-previsions.pdf">Diapositives</a>
+<a class="jm-ressource" href="../ressources/evaluation-previsions-poly.pdf">Polycopié du chapitre</a>
+<a class="jm-ressource" href="../ressources/evaluation-previsions-exercices-corriges.pdf">Exercices corrigés</a>
+<a class="jm-ressource" href="../outils/evaluation-previsions.html">Application interactive</a>
+</nav>
+<!-- jm:contenu -->
+
+<section class="level1" id="avant-de-commencer">
+<h2 class="h1">Avant de commencer</h2>
+<section class="level2" id="bien-ajuster-nest-pas-bien-prévoir">
+<h3 class="h2 anchored" data-anchor-id="bien-ajuster-nest-pas-bien-prévoir">Bien ajuster n’est pas bien prévoir</h3>
+<div class="intuitionbox" title="Le piège de l'échantillon">
+<div class="pedago-title">
+Le piège de l’échantillon
+</div>
+<p>Un modèle est estimé pour coller aux données qu’il a vues. Plus il a de paramètres, mieux il y colle, y compris au bruit. Juger un modèle sur ces mêmes données, c’est lui faire corriger sa propre copie.</p>
+</div>
+<div class="definitionbox" title="Le principe">
+<div class="pedago-title">
+Le principe
+</div>
+<p>On évalue une prévision sur des observations que le modèle <strong>n’a pas utilisées</strong> pour être estimé. C’est l’évaluation <strong>hors échantillon</strong>.</p>
+</div>
+</section>
+</section>
+<section class="level1" id="organiser-lévaluation">
+<h2 class="h1">Organiser l’évaluation</h2>
+<section class="level2" id="apprentissage-et-test">
+<h3 class="h2 anchored" data-anchor-id="apprentissage-et-test">Apprentissage et test</h3>
+<div class="definitionbox" title="Le découpage">
+<div class="pedago-title">
+Le découpage
+</div>
+<p>On coupe la série en deux : un <strong>échantillon d’apprentissage</strong> <span class="math inline">y_1, \ldots, y_R</span>, sur lequel on estime, et un <strong>échantillon de test</strong> <span class="math inline">y_{R+1}, \ldots, y_T</span>, sur lequel on mesure les erreurs de prévision.</p>
+</div>
+<div class="intuitionbox" title="Jamais au hasard">
+<div class="pedago-title">
+Jamais au hasard
+</div>
+<p>En séries temporelles, on ne tire pas l’échantillon de test au hasard comme en apprentissage statistique : on garderait des observations futures dans l’apprentissage. Le test est toujours <strong>la fin</strong> de la série.</p>
+</div>
+</section>
+<section class="level2" id="lorigine-glissante">
+<h3 class="h2 anchored" data-anchor-id="lorigine-glissante">L’origine glissante</h3>
+<div class="definitionbox" title="Répéter la prévision">
+<div class="pedago-title">
+Répéter la prévision
+</div>
+<p>Une seule prévision ne prouve rien. On répète l’exercice en avançant l’origine d’un pas à chaque fois :</p>
+<ol type="1">
+<li>estimer sur les données jusqu’à <span class="math inline">t</span> ;</li>
+<li>prévoir <span class="math inline">y_{t+h}</span> ;</li>
+<li>avancer <span class="math inline">t</span> d’une unité et recommencer.</li>
+</ol>
+<p>On obtient <span class="math inline">P</span> erreurs de prévision <span class="math inline">e_{t+h} = y_{t+h} - \hat{y}_{t+h|t}</span>.</p>
+</div>
+<div class="definitionbox" title="Fenêtre croissante ou fenêtre glissante">
+<div class="pedago-title">
+Fenêtre croissante ou fenêtre glissante
+</div>
+<ul>
+<li><strong>Fenêtre croissante</strong> : chaque estimation utilise toutes les données depuis le début. Plus précise si le modèle est stable.</li>
+<li><strong>Fenêtre glissante</strong> : chaque estimation utilise les <span class="math inline">R</span> dernières observations seulement. Plus réactive si les paramètres changent.</li>
+</ul>
+</div>
+</section>
+<section class="level2" id="lorigine-glissante-suite">
+<h3 class="h2 anchored" data-anchor-id="lorigine-glissante-suite">L’origine glissante (suite)</h3>
+<div class="ecobox" title="Ce que fait la Value at Risk">
+<div class="pedago-title">
+Ce que fait la Value at Risk
+</div>
+<p>La VaR d’un modèle GARCH se calcule exactement ainsi : fenêtre glissante de 1 000 jours, une prévision par jour, et le modèle est ré-estimé régulièrement. Le cours d’économétrie financière reprend ce schéma tel quel.</p>
+</div>
+</section>
+</section>
+<section class="level1" id="mesurer-lerreur">
+<h2 class="h1">Mesurer l’erreur</h2>
+<section class="level2" id="les-mesures-usuelles">
+<h3 class="h2 anchored" data-anchor-id="les-mesures-usuelles">Les mesures usuelles</h3>
+<div class="definitionbox" title="Quatre mesures">
+<div class="pedago-title">
+Quatre mesures
+</div>
+<p>Sur <span class="math inline">P</span> erreurs <span class="math inline">e_t</span> : <span class="math display"> \mathrm{MSE} = \frac{1}{P}\sum e_t^2, \qquad \mathrm{RMSE} = \sqrt{\mathrm{MSE}}, </span> <span class="math display"> \mathrm{MAE} = \frac{1}{P}\sum |e_t|, \qquad \mathrm{MAPE} = \frac{100}{P}\sum \left|\frac{e_t}{y_t}\right| . </span></p>
+</div>
+<div class="intuitionbox" title="Laquelle choisir">
+<div class="pedago-title">
+Laquelle choisir
+</div>
+<p>Le MSE pénalise fortement les grosses erreurs ; le MAE les traite proportionnellement. Le MAPE parle en pourcentage, mais il explose quand <span class="math inline">y_t</span> est proche de zéro : il est <strong>inutilisable sur des rendements</strong>.</p>
+</div>
+</section>
+<section class="level2" id="se-comparer-à-une-référence">
+<h3 class="h2 anchored" data-anchor-id="se-comparer-à-une-référence">Se comparer à une référence</h3>
+<div class="definitionbox" title="Les deux références naturelles">
+<div class="pedago-title">
+Les deux références naturelles
+</div>
+<ul>
+<li>La <strong>marche aléatoire</strong> : <span class="math inline">\hat{y}_{t+h|t} = y_t</span>, la dernière valeur connue.</li>
+<li>La <strong>moyenne historique</strong> : <span class="math inline">\hat{y}_{t+h|t} = \bar{y}_t</span>, la moyenne des observations passées.</li>
+</ul>
+</div>
+<div class="definitionbox" title="Le MASE">
+<div class="pedago-title">
+Le MASE
+</div>
+<p>Hyndman et Koehler (2006) divisent le MAE par celui de la marche aléatoire, calculé sur l’échantillon d’apprentissage : <span class="math display"> \mathrm{MASE} = \frac{\mathrm{MAE}}{\frac{1}{R-1}\sum_{t=2}^{R} |y_t - y_{t-1}|} . </span> Un MASE inférieur à 1 signifie que le modèle fait mieux que la marche aléatoire.</p>
+</div>
+</section>
+<section class="level2" id="se-comparer-à-une-référence-suite">
+<h3 class="h2 anchored" data-anchor-id="se-comparer-à-une-référence-suite">Se comparer à une référence (suite)</h3>
+<div class="examplebox" title="Un calcul">
+<div class="pedago-title">
+Un calcul
+</div>
+<p>Le MAE hors échantillon d’un ARIMA vaut <span class="math inline">0{,}9</span> ; le MAE de la marche aléatoire sur l’apprentissage vaut <span class="math inline">1{,}2</span>. Le MASE vaut <span class="math inline">0{,}9 / 1{,}2 = 0{,}75</span> : le modèle réduit l’erreur d’un quart par rapport à la référence.</p>
+</div>
+<div class="ecobox" title="Sur les rendements">
+<div class="pedago-title">
+Sur les rendements
+</div>
+<p>Battre la moyenne historique en prévision de rendements est rare. Welch et Goyal (2008) l’ont montré pour des dizaines de variables réputées prédictives. C’est la forme empirique de l’efficience déjà rencontrée au chapitre 14.</p>
+</div>
+</section>
+</section>
+<section class="level1" id="comparer-deux-méthodes">
+<h2 class="h1">Comparer deux méthodes</h2>
+<section class="level2" id="le-test-de-diebold-et-mariano">
+<h3 class="h2 anchored" data-anchor-id="le-test-de-diebold-et-mariano">Le test de Diebold et Mariano</h3>
+<div class="definitionbox" title="Le différentiel de perte">
+<div class="pedago-title">
+Le différentiel de perte
+</div>
+<p>Deux méthodes A et B, une fonction de perte <span class="math inline">L</span> (erreur au carré, valeur absolue) : <span class="math display"> d_t = L(e_t^{A}) - L(e_t^{B}) . </span> <span class="math inline">H_0 : \mathrm{E}(d_t) = 0</span>, les deux méthodes prévoient aussi bien.</p>
+</div>
+<div class="definitionbox" title="La statistique">
+<div class="pedago-title">
+La statistique
+</div>
+<p><span class="math display"> \mathrm{DM} = \frac{\bar{d}}{\sqrt{\hat{\mathrm{V}}(\bar{d})}} \;\xrightarrow{\;d\;}\; \mathcal{N}(0,1) . </span> Pour des prévisions à un pas, <span class="math inline">\hat{\mathrm{V}}(\bar{d}) = s_d^2 / P</span>. À l’horizon <span class="math inline">h &gt; 1</span>, les erreurs se chevauchent et l’on ajoute les <span class="math inline">h-1</span> premières autocovariances de <span class="math inline">d_t</span>.</p>
+</div>
+</section>
+<section class="level2" id="le-test-de-diebold-et-mariano-suite">
+<h3 class="h2 anchored" data-anchor-id="le-test-de-diebold-et-mariano-suite">Le test de Diebold et Mariano (suite)</h3>
+<div class="examplebox" title="Un calcul">
+<div class="pedago-title">
+Un calcul
+</div>
+<p>Sur <span class="math inline">P = 100</span> prévisions, <span class="math inline">\bar{d} = 0{,}02</span> et <span class="math inline">s_d = 0{,}08</span>. <span class="math inline">\mathrm{DM} = 0{,}02 / (0{,}08/10) = 2{,}5 &gt; 1{,}96</span> : la méthode B est significativement meilleure au seuil de 5 %.</p>
+</div>
+<div class="intuitionbox" title="Pourquoi un test">
+<div class="pedago-title">
+Pourquoi un test
+</div>
+<p>Sur un échantillon de test, une méthode a toujours un MSE un peu plus faible que l’autre. Le test dit si cet écart dépasse ce que le hasard des observations suffit à produire.</p>
+</div>
+</section>
+<section class="level2" id="la-régression-de-mincer-et-zarnowitz">
+<h3 class="h2 anchored" data-anchor-id="la-régression-de-mincer-et-zarnowitz">La régression de Mincer et Zarnowitz</h3>
+<div class="definitionbox" title="Une prévision sans biais et efficace">
+<div class="pedago-title">
+Une prévision sans biais et efficace
+</div>
+<p>On régresse la réalisation sur la prévision : <span class="math display"> y_{t+h} = a + b\,\hat{y}_{t+h|t} + u_{t+h} . </span> Une bonne prévision vérifie <span class="math inline">a = 0</span> et <span class="math inline">b = 1</span>, testé par un test de Fisher. Un <span class="math inline">b &lt; 1</span> signale une prévision trop « agressive », qu’il faudrait atténuer.</p>
+</div>
+</section>
+</section>
+<section class="level1" id="combiner-les-prévisions">
+<h2 class="h1">Combiner les prévisions</h2>
+<section class="level2" id="plusieurs-valent-souvent-mieux-quune">
+<h3 class="h2 anchored" data-anchor-id="plusieurs-valent-souvent-mieux-quune">Plusieurs valent souvent mieux qu’une</h3>
+<div class="definitionbox" title="La moyenne des prévisions">
+<div class="pedago-title">
+La moyenne des prévisions
+</div>
+<p><span class="math display"> \hat{y}^{\,C}_{t+h|t} = \sum_{k=1}^{K} w_k\,\hat{y}^{\,(k)}_{t+h|t}, \qquad \sum w_k = 1 . </span> Bates et Granger (1969) proposent des poids inversement proportionnels au MSE de chaque méthode.</p>
+</div>
+<div class="intuitionbox" title="Une régularité tenace">
+<div class="pedago-title">
+Une régularité tenace
+</div>
+<p>La simple moyenne à poids égaux bat très souvent les combinaisons à poids estimés, et la plupart des méthodes prises seules. Les erreurs des différents modèles se compensent en partie, et estimer les poids ajoute du bruit.</p>
+</div>
+</section>
+</section>
+<section class="level1" id="synthèse">
+<h2 class="h1">Synthèse</h2>
+<section class="level2" id="ce-quil-faut-retenir">
+<h3 class="h2 anchored" data-anchor-id="ce-quil-faut-retenir">Ce qu’il faut retenir</h3>
+<div class="definitionbox" title="L'essentiel du chapitre 17">
+<div class="pedago-title">
+L’essentiel du chapitre 17
+</div>
+<ul>
+<li>On évalue une prévision <strong>hors échantillon</strong>, sur la fin de la série.</li>
+<li>Origine glissante : estimer, prévoir, avancer ; fenêtre croissante ou glissante.</li>
+<li>MSE, RMSE, MAE ; le MAPE est à proscrire sur des rendements.</li>
+<li>Toujours se comparer à une référence ; le MASE mesure le gain sur la marche aléatoire.</li>
+<li>Le test de <strong>Diebold-Mariano</strong> dit si l’écart entre deux méthodes est significatif.</li>
+<li>Mincer-Zarnowitz teste le biais ; la combinaison à poids égaux est une référence difficile à battre.</li>
+</ul>
+</div>
+<div class="intuitionbox" title="Vers le chapitre 18">
+<div class="pedago-title">
+Vers le chapitre 18
+</div>
+<p>Appliquées aux rendements, ces mesures confirment que la moyenne est presque imprévisible. Mais les intervalles de prévision, eux, se révèlent mal calibrés. La cause est dans la variance : c’est l’objet du dernier chapitre théorique.</p>
+</div>
+</section>
+</section>
+
+<!-- /jm:contenu -->
+<div class="jm-lecteur-nav">
+<a href="arima-lissage.qmd">&larr; Chapitre précédent<span class="jm-nav-label">ARIMA, SARIMA et lissage exponentiel</span></a>
+<a class="jm-nav-suivant" href="variance-conditionnelle.qmd">Chapitre suivant &rarr;<span class="jm-nav-label">Quand la variance change</span></a>
+</div>
+</div>
+<div class="jm-lecteur-droite">
+<h2>Ressources du chapitre</h2>
+<ul>
+<li><a class="jm-ressource" href="../slides/evaluation-previsions.pdf">Diapositives</a></li>
+<li><a class="jm-ressource" href="../ressources/evaluation-previsions-poly.pdf">Polycopié du chapitre</a></li>
+<li><a class="jm-ressource" href="../ressources/evaluation-previsions-exercices-corriges.pdf">Exercices corrigés</a></li>
+<li><a class="jm-ressource" href="../outils/evaluation-previsions.html">Application interactive</a></li>
+<li><span class="jm-indisponible">— Vidéo</span></li>
+<li><span class="jm-reserve">QCM (bientôt)</span></li>
+</ul>
+</div>
+</div>
+```

@@ -1,0 +1,254 @@
+---
+pagetitle: "Quand la variance change (Économétrie des séries temporelles)"
+description: "Économétrie des séries temporelles, chapitre 18. Sur des rendements, un modèle ARMA passe les tests d’autocorrélation : ses résidus ne sont pas corrélés."
+sidebar: false
+toc: false
+page-layout: full
+include-in-header:
+  - ../../../_includes/masquer-titre.html
+  - ../../../_includes/lecteur.html
+---
+
+```{=html}
+<div class="jm-lecteur">
+<div class="jm-lecteur-gauche">
+<details class="jm-sommaire" open>
+<summary class="jm-lecteur-titre-cours">Économétrie des séries temporelles</summary>
+<ul>
+<li><a class="jm-accueil" href="../index.qmd">Présentation du cours</a></li>
+<li><a class="" href="processus-stochastique.qmd">Prix, rendements et processus stochastique</a></li>
+<li><a class="" href="stationnarite.qmd">La stationnarité</a></li>
+<li><a class="" href="bruit-blanc.qmd">Le bruit blanc</a></li>
+<li><a class="" href="operateur-retard.qmd">L&#x27;opérateur retard et l&#x27;écriture polynomiale</a></li>
+<li><a class="" href="processus-ar.qmd">Les processus autorégressifs AR(p)</a></li>
+<li><a class="" href="processus-ma.qmd">Les processus de moyenne mobile MA(q)</a></li>
+<li><a class="" href="processus-arma.qmd">Les processus mixtes ARMA(p,q)</a></li>
+<li><a class="" href="conditions-stationnarite.qmd">Conditions de stationnarité et d&#x27;inversibilité</a></li>
+<li><a class="" href="autocovariance.qmd">Espérance, variance et fonction d&#x27;autocovariance</a></li>
+<li><a class="" href="autocorrelogramme.qmd">Autocorrélation, autocorrélogramme et mémoire</a></li>
+<li><a class="" href="racine-unitaire.qmd">Vérifier la stationnarité</a></li>
+<li><a class="" href="identification.qmd">Box et Jenkins — l&#x27;identification</a></li>
+<li><a class="" href="criteres-information.qmd">Le choix du modèle par les critères d&#x27;information</a></li>
+<li><a class="" href="estimation.qmd">L&#x27;estimation — moindres carrés et maximum de vraisemblance</a></li>
+<li><a class="" href="validation.qmd">La validation, et ce que les résidus révèlent</a></li>
+<li><a class="" href="prevision.qmd">La prévision — ponctuelle, par intervalle, par densité</a></li>
+<li><a class="" href="arima-lissage.qmd">ARIMA, SARIMA et lissage exponentiel</a></li>
+<li><a class="" href="evaluation-previsions.qmd">Évaluer et comparer des prévisions</a></li>
+<li><a class="jm-actif" href="variance-conditionnelle.qmd">Quand la variance change</a></li>
+<li><a class="" href="mise-en-oeuvre-r.qmd">Mise en œuvre sur R</a></li>
+<li><a class="" href="mise-en-oeuvre-python.qmd">Mise en œuvre sur Python</a></li>
+</ul>
+</details>
+<script>(function(){var d=document.currentScript.previousElementSibling,m=window.matchMedia("(max-width:991px)");if(!d)return;if(m.matches)d.removeAttribute("open");d.addEventListener("toggle",function(){if(!m.matches&&!d.open)d.open=true;});})();</script>
+</div>
+<div class="jm-lecteur-centre">
+<header class="jm-entete-chapitre" data-etiquette="Chapitre 18">
+<p class="jm-surtitre"><a href="../index.qmd">Économétrie des séries temporelles</a>&nbsp;· Chapitre 18</p>
+<h1 class="jm-titre-chapitre">Quand la variance change</h1>
+</header>
+<nav class="jm-ressources-mobile" aria-label="Ressources du chapitre">
+<a class="jm-ressource" href="../slides/variance-conditionnelle.pdf">Diapositives</a>
+<a class="jm-ressource" href="../ressources/variance-conditionnelle-poly.pdf">Polycopié du chapitre</a>
+<a class="jm-ressource" href="../ressources/variance-conditionnelle-exercices-corriges.pdf">Exercices corrigés</a>
+<a class="jm-ressource" href="../outils/variance-conditionnelle.html">Application interactive</a>
+</nav>
+<!-- jm:contenu -->
+
+<section class="level1" id="avant-de-commencer">
+<h2 class="h1">Avant de commencer</h2>
+<section class="level2" id="ce-que-les-résidus-ont-montré">
+<h3 class="h2 anchored" data-anchor-id="ce-que-les-résidus-ont-montré">Ce que les résidus ont montré</h3>
+<div class="intuitionbox" title="Le constat du chapitre 14">
+<div class="pedago-title">
+Le constat du chapitre 14
+</div>
+<p>Sur des rendements, un modèle ARMA passe les tests d’autocorrélation : ses résidus ne sont pas corrélés. Mais leurs <strong>carrés</strong>, eux, sont fortement autocorrélés. Les grandes variations se suivent, les petites aussi.</p>
+</div>
+<div class="definitionbox" title="La question de ce chapitre">
+<div class="pedago-title">
+La question de ce chapitre
+</div>
+<p>Jusqu’ici, la variance du terme d’erreur était supposée constante : <span class="math inline">\mathrm{V}(\varepsilon_t) = \sigma_\varepsilon^2</span>. Que se passe-t-il quand elle dépend du passé, et comment le détecter ?</p>
+</div>
+</section>
+</section>
+<section class="level1" id="variance-conditionnelle-et-variance-inconditionnelle">
+<h2 class="h1">Variance conditionnelle et variance inconditionnelle</h2>
+<section class="level2" id="deux-variances-différentes">
+<h3 class="h2 anchored" data-anchor-id="deux-variances-différentes">Deux variances différentes</h3>
+<div class="definitionbox" title="Les deux notions">
+<div class="pedago-title">
+Les deux notions
+</div>
+<ul>
+<li>La <strong>variance inconditionnelle</strong> <span class="math inline">\mathrm{V}(\varepsilon_t)</span> : la dispersion moyenne sur toute la série. Elle peut rester constante.</li>
+<li>La <strong>variance conditionnelle</strong> <span class="math inline">h_t = \mathrm{V}(\varepsilon_t \mid \Omega_{t-1})</span> : la dispersion attendue demain, compte tenu de ce que l’on sait aujourd’hui. C’est elle qui varie.</li>
+</ul>
+</div>
+<div class="intuitionbox" title="Pas de contradiction avec la stationnarité">
+<div class="pedago-title">
+Pas de contradiction avec la stationnarité
+</div>
+<p>Une série peut être stationnaire, avec une variance inconditionnelle fixe, et avoir une variance conditionnelle qui change chaque jour. La stationnarité faible ne contraint que les moments inconditionnels : c’est ce que le chapitre 1 avait annoncé.</p>
+</div>
+</section>
+<section class="level2" id="le-regroupement-de-la-volatilité">
+<h3 class="h2 anchored" data-anchor-id="le-regroupement-de-la-volatilité">Le regroupement de la volatilité</h3>
+<div class="definitionbox" title="Ce que l'on observe">
+<div class="pedago-title">
+Ce que l’on observe
+</div>
+<p>Des périodes <strong>agitées</strong>, où les rendements sont grands en valeur absolue, alternent avec des périodes <strong>calmes</strong>. Ces périodes reviennent, mais sans régularité de calendrier.</p>
+</div>
+<div class="ecobox" title="Le lien avec les queues épaisses">
+<div class="pedago-title">
+Le lien avec les queues épaisses
+</div>
+<p>Une variance qui change produit des queues épaisses, même si chaque choc est gaussien. Si la variance vaut <span class="math inline">0{,}5</span> la moitié du temps et <span class="math inline">1{,}5</span> l’autre moitié, le kurtosis de la série vaut <span class="math display"> 3\,\frac{\mathrm{E}(h_t^2)}{\big[\mathrm{E}(h_t)\big]^2} = 3 \times \frac{1{,}25}{1} = 3{,}75 &gt; 3 . </span> Une partie des queues épaisses des rendements s’explique ainsi.</p>
+</div>
+</section>
+</section>
+<section class="level1" id="détecter-leffet-arch">
+<h2 class="h1">Détecter l’effet ARCH</h2>
+<section class="level2" id="le-test-dengle">
+<h3 class="h2 anchored" data-anchor-id="le-test-dengle">Le test d’Engle</h3>
+<div class="definitionbox" title="Le test ARCH-LM (Engle, 1982)">
+<div class="pedago-title">
+Le test ARCH-LM (Engle, 1982)
+</div>
+<p>On régresse le carré des résidus sur ses <span class="math inline">m</span> premiers retards : <span class="math display"> \hat\varepsilon_t^2 = c_0 + c_1\,\hat\varepsilon_{t-1}^2 + \cdots + c_m\,\hat\varepsilon_{t-m}^2 + u_t . </span> Sous <span class="math inline">H_0</span> d’absence d’effet ARCH (<span class="math inline">c_1 = \cdots = c_m = 0</span>), <span class="math inline">\;T\,R^2 \;\xrightarrow{\;d\;}\; \chi^2(m)</span>.</p>
+</div>
+<div class="examplebox" title="Un calcul">
+<div class="pedago-title">
+Un calcul
+</div>
+<p><span class="math inline">T = 1\,000</span> résidus, <span class="math inline">m = 5</span> retards, <span class="math inline">R^2 = 0{,}04</span>. <span class="math inline">T\,R^2 = 40</span>, bien au-delà de <span class="math inline">\chi^2_5(5\,\%) = 11{,}07</span> : on rejette l’homoscédasticité conditionnelle.</p>
+</div>
+</section>
+<section class="level2" id="ljung-box-sur-les-carrés">
+<h3 class="h2 anchored" data-anchor-id="ljung-box-sur-les-carrés">Ljung-Box sur les carrés</h3>
+<div class="definitionbox" title="Le test de McLeod et Li (1983)">
+<div class="pedago-title">
+Le test de McLeod et Li (1983)
+</div>
+<p>On applique la statistique de Ljung-Box, non plus aux résidus, mais à leurs <strong>carrés</strong>. Un rejet signale une dépendance dans la variance que le modèle de la moyenne n’a pas captée.</p>
+</div>
+<div class="intuitionbox" title="Lire les deux autocorrélogrammes côte à côte">
+<div class="pedago-title">
+Lire les deux autocorrélogrammes côte à côte
+</div>
+<p>ACF des résidus dans les bandes, ACF des carrés hors des bandes sur de nombreux retards : c’est la signature de l’effet ARCH. Les résidus sont un bruit blanc <strong>faible</strong>, pas un bruit blanc <strong>fort</strong>.</p>
+</div>
+</section>
+</section>
+<section class="level1" id="ce-quil-en-coûte-dignorer-la-variance">
+<h2 class="h1">Ce qu’il en coûte d’ignorer la variance</h2>
+<section class="level2" id="des-intervalles-mal-calibrés">
+<h3 class="h2 anchored" data-anchor-id="des-intervalles-mal-calibrés">Des intervalles mal calibrés</h3>
+<div class="definitionbox" title="L'intervalle fondé sur la variance moyenne">
+<div class="pedago-title">
+L’intervalle fondé sur la variance moyenne
+</div>
+<p>Le chapitre 15 construit l’intervalle <span class="math inline">\hat{y} \pm 1{,}96\,\hat\sigma_\varepsilon</span>, avec la volatilité <strong>moyenne</strong> de l’échantillon. Il est juste en moyenne, et faux presque chaque jour.</p>
+</div>
+<div class="examplebox" title="Un calcul">
+<div class="pedago-title">
+Un calcul
+</div>
+<p>Volatilité moyenne : <span class="math inline">\hat\sigma_\varepsilon = 1\,\%</span>, donc un intervalle de <span class="math inline">\pm 1{,}96\,\%</span>.</p>
+<ul>
+<li>Un jour agité, où la vraie volatilité vaut <span class="math inline">2\,\%</span> : la probabilité de sortir de l’intervalle est <span class="math inline">2\,[1-\Phi(0{,}98)] \approx 33\,\%</span>, au lieu de <span class="math inline">5\,\%</span>.</li>
+<li>Un jour calme, où elle vaut <span class="math inline">0{,}5\,\%</span> : cette probabilité tombe à <span class="math inline">0{,}01\,\%</span>.</li>
+</ul>
+</div>
+</section>
+<section class="level2" id="des-intervalles-mal-calibrés-suite">
+<h3 class="h2 anchored" data-anchor-id="des-intervalles-mal-calibrés-suite">Des intervalles mal calibrés (suite)</h3>
+<div class="ecobox" title="Pour la gestion des risques">
+<div class="pedago-title">
+Pour la gestion des risques
+</div>
+<p>L’erreur se produit dans le mauvais sens : l’intervalle est trop étroit <strong>précisément</strong> quand le risque est élevé. Une mesure de risque fondée sur une variance constante sous-estime les pertes au moment où elles arrivent.</p>
+</div>
+</section>
+</section>
+<section class="level1" id="premières-estimations-de-la-volatilité">
+<h2 class="h1">Premières estimations de la volatilité</h2>
+<section class="level2" id="deux-estimateurs-descriptifs">
+<h3 class="h2 anchored" data-anchor-id="deux-estimateurs-descriptifs">Deux estimateurs descriptifs</h3>
+<div class="definitionbox" title="La variance sur fenêtre glissante">
+<div class="pedago-title">
+La variance sur fenêtre glissante
+</div>
+<p><span class="math display"> \hat\sigma_t^2 = \frac{1}{n}\sum_{j=1}^{n} r_{t-j}^2 . </span> Simple, mais toutes les observations de la fenêtre pèsent autant, et un choc sort brusquement du calcul <span class="math inline">n</span> jours plus tard.</p>
+</div>
+<div class="definitionbox" title="La moyenne mobile exponentielle (RiskMetrics)">
+<div class="pedago-title">
+La moyenne mobile exponentielle (RiskMetrics)
+</div>
+<p><span class="math display"> \hat\sigma_t^2 = \lambda\,\hat\sigma_{t-1}^2 + (1-\lambda)\,r_{t-1}^2, \qquad \lambda = 0{,}94 . </span> Le lissage exponentiel du chapitre 16, appliqué aux carrés : les poids décroissent avec l’ancienneté.</p>
+</div>
+</section>
+<section class="level2" id="deux-estimateurs-descriptifs-suite">
+<h3 class="h2 anchored" data-anchor-id="deux-estimateurs-descriptifs-suite">Deux estimateurs descriptifs (suite)</h3>
+<div class="intuitionbox" title="Ce qui leur manque">
+<div class="pedago-title">
+Ce qui leur manque
+</div>
+<p>Ces estimateurs suivent la volatilité, mais ils ne la <strong>modélisent</strong> pas : <span class="math inline">\lambda</span> est fixé et non estimé, et rien ne dit vers quel niveau la volatilité revient. Il faut un modèle de la variance conditionnelle.</p>
+</div>
+</section>
+<section class="level2" id="lidée-des-modèles-arch">
+<h3 class="h2 anchored" data-anchor-id="lidée-des-modèles-arch">L’idée des modèles ARCH</h3>
+<div class="definitionbox" title="Écrire la variance comme un ARMA écrit la moyenne">
+<div class="pedago-title">
+Écrire la variance comme un ARMA écrit la moyenne
+</div>
+<p>Engle (1982) propose de faire dépendre la variance conditionnelle des chocs passés : <span class="math display"> \varepsilon_t = \sqrt{h_t}\,z_t, \qquad h_t = \omega + a_1\,\varepsilon_{t-1}^2, \qquad z_t \sim \mathrm{iid}(0,1) . </span> Bollerslev (1986) ajoute <span class="math inline">h_{t-1}</span> : c’est le modèle GARCH.</p>
+</div>
+</section>
+</section>
+<section class="level1" id="synthèse">
+<h2 class="h1">Synthèse</h2>
+<section class="level2" id="ce-quil-faut-retenir">
+<h3 class="h2 anchored" data-anchor-id="ce-quil-faut-retenir">Ce qu’il faut retenir</h3>
+<div class="definitionbox" title="L'essentiel du chapitre 18">
+<div class="pedago-title">
+L’essentiel du chapitre 18
+</div>
+<ul>
+<li>Variance inconditionnelle constante et variance conditionnelle variable sont compatibles avec la stationnarité.</li>
+<li>Le regroupement de la volatilité se lit sur l’ACF des <strong>carrés</strong> des résidus.</li>
+<li>Tests : ARCH-LM d’Engle (<span class="math inline">T R^2 \sim \chi^2(m)</span>) et Ljung-Box sur les carrés.</li>
+<li>Ignorer la variance conditionnelle rend les intervalles trop étroits quand le risque est élevé.</li>
+<li>Fenêtre glissante et RiskMetrics suivent la volatilité ; les modèles ARCH et GARCH la modélisent.</li>
+</ul>
+</div>
+<div class="intuitionbox" title="Vers les chapitres 19 et 20, et au-delà">
+<div class="pedago-title">
+Vers les chapitres 19 et 20, et au-delà
+</div>
+<p>Les chapitres 19 et 20 appliquent toute la démarche du cours sur R puis sur Python. Le cours d’économétrie financière part du constat de ce chapitre : il modélise la variance conditionnelle par les modèles GARCH, puis en tire la Value at Risk.</p>
+</div>
+</section>
+</section>
+
+<!-- /jm:contenu -->
+<div class="jm-lecteur-nav">
+<a href="evaluation-previsions.qmd">&larr; Chapitre précédent<span class="jm-nav-label">Évaluer et comparer des prévisions</span></a>
+<a class="jm-nav-suivant" href="mise-en-oeuvre-r.qmd">Chapitre suivant &rarr;<span class="jm-nav-label">Mise en œuvre sur R</span></a>
+</div>
+</div>
+<div class="jm-lecteur-droite">
+<h2>Ressources du chapitre</h2>
+<ul>
+<li><a class="jm-ressource" href="../slides/variance-conditionnelle.pdf">Diapositives</a></li>
+<li><a class="jm-ressource" href="../ressources/variance-conditionnelle-poly.pdf">Polycopié du chapitre</a></li>
+<li><a class="jm-ressource" href="../ressources/variance-conditionnelle-exercices-corriges.pdf">Exercices corrigés</a></li>
+<li><a class="jm-ressource" href="../outils/variance-conditionnelle.html">Application interactive</a></li>
+<li><span class="jm-indisponible">— Vidéo</span></li>
+<li><span class="jm-reserve">QCM (bientôt)</span></li>
+</ul>
+</div>
+</div>
+```

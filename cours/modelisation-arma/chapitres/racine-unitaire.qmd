@@ -1,6 +1,6 @@
 ---
-pagetitle: "Les tests de racine unitaire (Modélisation ARMA des rentabilités financières)"
-description: "Modélisation ARMA des rentabilités financières, chapitre 8. Se tromper coûte cher : omettre une constante nécessaire fait perdre presque toute la puissance du test."
+pagetitle: "Vérifier la stationnarité (Économétrie des séries temporelles)"
+description: "Économétrie des séries temporelles, chapitre 10. Depuis le chapitre 1, nous avons supposé la stationnarité : toutes les propriétés calculées aux chapitres 8 et 9 en dépendent."
 sidebar: false
 toc: false
 page-layout: full
@@ -13,10 +13,10 @@ include-in-header:
 <div class="jm-lecteur">
 <div class="jm-lecteur-gauche">
 <details class="jm-sommaire" open>
-<summary class="jm-lecteur-titre-cours">Modélisation ARMA des rentabilités financières</summary>
+<summary class="jm-lecteur-titre-cours">Économétrie des séries temporelles</summary>
 <ul>
 <li><a class="jm-accueil" href="../index.qmd">Présentation du cours</a></li>
-<li><a class="" href="processus-stochastique.qmd">Variable aléatoire et processus stochastique</a></li>
+<li><a class="" href="processus-stochastique.qmd">Prix, rendements et processus stochastique</a></li>
 <li><a class="" href="stationnarite.qmd">La stationnarité</a></li>
 <li><a class="" href="bruit-blanc.qmd">Le bruit blanc</a></li>
 <li><a class="" href="operateur-retard.qmd">L&#x27;opérateur retard et l&#x27;écriture polynomiale</a></li>
@@ -24,14 +24,17 @@ include-in-header:
 <li><a class="" href="processus-ma.qmd">Les processus de moyenne mobile MA(q)</a></li>
 <li><a class="" href="processus-arma.qmd">Les processus mixtes ARMA(p,q)</a></li>
 <li><a class="" href="conditions-stationnarite.qmd">Conditions de stationnarité et d&#x27;inversibilité</a></li>
-<li><a class="jm-actif" href="racine-unitaire.qmd">Les tests de racine unitaire</a></li>
 <li><a class="" href="autocovariance.qmd">Espérance, variance et fonction d&#x27;autocovariance</a></li>
 <li><a class="" href="autocorrelogramme.qmd">Autocorrélation, autocorrélogramme et mémoire</a></li>
-<li><a class="" href="identification.qmd">Box et Jenkins : l&#x27;identification</a></li>
+<li><a class="jm-actif" href="racine-unitaire.qmd">Vérifier la stationnarité</a></li>
+<li><a class="" href="identification.qmd">Box et Jenkins — l&#x27;identification</a></li>
 <li><a class="" href="criteres-information.qmd">Le choix du modèle par les critères d&#x27;information</a></li>
-<li><a class="" href="estimation.qmd">L&#x27;estimation : moindres carrés et maximum de vraisemblance</a></li>
+<li><a class="" href="estimation.qmd">L&#x27;estimation — moindres carrés et maximum de vraisemblance</a></li>
 <li><a class="" href="validation.qmd">La validation, et ce que les résidus révèlent</a></li>
-<li><a class="" href="prevision.qmd">La prévision : ponctuelle, par intervalle, par densité</a></li>
+<li><a class="" href="prevision.qmd">La prévision — ponctuelle, par intervalle, par densité</a></li>
+<li><a class="" href="arima-lissage.qmd">ARIMA, SARIMA et lissage exponentiel</a></li>
+<li><a class="" href="evaluation-previsions.qmd">Évaluer et comparer des prévisions</a></li>
+<li><a class="" href="variance-conditionnelle.qmd">Quand la variance change</a></li>
 <li><a class="" href="mise-en-oeuvre-r.qmd">Mise en œuvre sur R</a></li>
 <li><a class="" href="mise-en-oeuvre-python.qmd">Mise en œuvre sur Python</a></li>
 </ul>
@@ -39,9 +42,9 @@ include-in-header:
 <script>(function(){var d=document.currentScript.previousElementSibling,m=window.matchMedia("(max-width:991px)");if(!d)return;if(m.matches)d.removeAttribute("open");d.addEventListener("toggle",function(){if(!m.matches&&!d.open)d.open=true;});})();</script>
 </div>
 <div class="jm-lecteur-centre">
-<header class="jm-entete-chapitre" data-etiquette="Chapitre 8">
-<p class="jm-surtitre"><a href="../index.qmd">Modélisation ARMA des rentabilités financières</a>&nbsp;· Chapitre 8</p>
-<h1 class="jm-titre-chapitre">Les tests de racine unitaire</h1>
+<header class="jm-entete-chapitre" data-etiquette="Chapitre 10">
+<p class="jm-surtitre"><a href="../index.qmd">Économétrie des séries temporelles</a>&nbsp;· Chapitre 10</p>
+<h1 class="jm-titre-chapitre">Vérifier la stationnarité</h1>
 </header>
 <nav class="jm-ressources-mobile" aria-label="Ressources du chapitre">
 <a class="jm-ressource" href="../slides/racine-unitaire.pdf">Diapositives</a>
@@ -53,9 +56,23 @@ include-in-header:
 
 <section class="level1" id="avant-de-commencer">
 <h2 class="h1">Avant de commencer</h2>
-<section class="level2" id="du-critère-théorique-au-test">
-<h3 class="h2 anchored" data-anchor-id="du-critère-théorique-au-test">Du critère théorique au test</h3>
-<p>Le chapitre 7 a donné la condition : toutes les racines hors du cercle unité. Mais les <span class="math inline">\alpha_i</span> ne sont pas connus — on ne dispose que d’estimations. Il faut donc <strong>tester</strong> la présence d’une racine unitaire, et non la constater.</p>
+<section class="level2" id="une-hypothèse-jamais-vérifiée">
+<h3 class="h2 anchored" data-anchor-id="une-hypothèse-jamais-vérifiée">Une hypothèse jamais vérifiée</h3>
+<p>Depuis le chapitre 1, nous avons <strong>supposé</strong> la stationnarité : toutes les propriétés calculées aux chapitres 8 et 9 en dépendent. Il est temps de la vérifier.</p>
+<p>Le chapitre 7 a donné la condition : toutes les racines hors du cercle unité. Mais les <span class="math inline">\alpha_i</span> ne sont pas connus — on ne dispose que d’estimations. Il faut donc <strong>tester</strong> la stationnarité, et non la constater.</p>
+<div class="definitionbox" title="Deux familles de tests">
+<div class="pedago-title">
+Deux familles de tests
+</div>
+<ul>
+<li>Les <strong>tests de racine unitaire</strong> (Dickey-Fuller, ADF, Phillips-Perron) partent d’un AR(1) et posent en hypothèse nulle la <strong>non-stationnarité</strong>.</li>
+<li>Les <strong>tests de stationnarité</strong> (KPSS) posent en hypothèse nulle la <strong>stationnarité</strong>.</li>
+</ul>
+<p>On commence par les premiers, puis on passe aux seconds.</p>
+</div>
+</section>
+<section class="level2" id="un-test-pas-comme-les-autres">
+<h3 class="h2 anchored" data-anchor-id="un-test-pas-comme-les-autres">Un test pas comme les autres</h3>
 <div class="intuitionbox" title="Ce qui rend ce test particulier">
 <div class="pedago-title">
 Ce qui rend ce test particulier
@@ -229,6 +246,9 @@ L’hypothèse testée
 </div>
 <p><span class="math inline">H_0 : \sigma_v^2 = 0</span> — la composante de marche aléatoire est absente. La statistique repose sur la somme cumulée des résidus : <span class="math display"> \mathrm{KPSS} = \frac{1}{T^2\hat{\sigma}_{\mathrm{LR}}^2}\sum_{t=1}^{T} S_t^2, \qquad S_t = \sum_{i=1}^{t}\hat{u}_i . </span></p>
 </div>
+</section>
+<section class="level2" id="le-principe-suite">
+<h3 class="h2 anchored" data-anchor-id="le-principe-suite">Le principe (suite)</h3>
 <div class="intuitionbox" title="La lecture">
 <div class="pedago-title">
 La lecture
@@ -246,6 +266,11 @@ La lecture
 Ce qu’il faut conclure selon les deux tests
 </div>
 <table class="caption-top table">
+<colgroup>
+<col style="width: 33%"/>
+<col style="width: 33%"/>
+<col style="width: 33%"/>
+</colgroup>
 <thead>
 <tr class="header">
 <th>ADF</th>
@@ -266,7 +291,7 @@ Ce qu’il faut conclure selon les deux tests
 </tr>
 <tr class="odd">
 <td>ne rejette pas</td>
-<td>rejette aussi…</td>
+<td>ne rejette pas non plus</td>
 <td>échantillon peu informatif</td>
 </tr>
 <tr class="even">
@@ -277,6 +302,9 @@ Ce qu’il faut conclure selon les deux tests
 </tbody>
 </table>
 </div>
+</section>
+<section class="level2" id="la-table-de-décision-suite">
+<h3 class="h2 anchored" data-anchor-id="la-table-de-décision-suite">La table de décision (suite)</h3>
 <div class="intuitionbox" title="Les deux cas ambigus">
 <div class="pedago-title">
 Les deux cas ambigus
@@ -330,7 +358,7 @@ Le résultat, régulier
 <div class="pedago-title">
 Ce que cela justifie enfin
 </div>
-<p>Travailler sur les rentabilités plutôt que sur les prix n’est pas une convention de métier : c’est le résultat d’un test. Et il place le prix exactement là où le cours de calcul stochastique le suppose — une marche aléatoire.</p>
+<p>Travailler sur les rendements plutôt que sur les prix n’est pas une convention de métier : c’est le résultat d’un test. Et il place le prix exactement là où le cours de calcul stochastique le suppose — une marche aléatoire.</p>
 </div>
 </section>
 </section>
@@ -338,9 +366,9 @@ Ce que cela justifie enfin
 <h2 class="h1">Synthèse</h2>
 <section class="level2" id="ce-quil-faut-retenir">
 <h3 class="h2 anchored" data-anchor-id="ce-quil-faut-retenir">Ce qu’il faut retenir</h3>
-<div class="definitionbox" title="L'essentiel du chapitre 8">
+<div class="definitionbox" title="L'essentiel du chapitre 10">
 <div class="pedago-title">
-L’essentiel du chapitre 8
+L’essentiel du chapitre 10
 </div>
 <ul>
 <li>Sous racine unitaire, la statistique de Student ne suit <strong>pas</strong> une loi de Student : tables spéciales.</li>
@@ -351,19 +379,22 @@ L’essentiel du chapitre 8
 <li>Une rupture structurelle se fait passer pour une racine unitaire : regarder la série avant de tester.</li>
 </ul>
 </div>
-<div class="intuitionbox" title="Vers le chapitre 9">
+</section>
+<section class="level2" id="et-ensuite">
+<h3 class="h2 anchored" data-anchor-id="et-ensuite">Et ensuite</h3>
+<div class="intuitionbox" title="Vers le chapitre 11">
 <div class="pedago-title">
-Vers le chapitre 9
+Vers le chapitre 11
 </div>
-<p>La série est stationnaire, ou l’a été rendue. Nous pouvons enfin calculer ce que les modèles prédisent : moments, autocovariances, et la signature qui permettra de les reconnaître.</p>
+<p>La série est stationnaire, ou l’a été rendue. Les moments et les autocorrélations des chapitres 8 et 9 s’appliquent donc : reste à en faire une <strong>méthode</strong>, la démarche en trois temps de Box et Jenkins.</p>
 </div>
 </section>
 </section>
 
 <!-- /jm:contenu -->
 <div class="jm-lecteur-nav">
-<a href="conditions-stationnarite.qmd">&larr; Chapitre précédent<span class="jm-nav-label">Conditions de stationnarité et d&#x27;inversibilité</span></a>
-<a class="jm-nav-suivant" href="autocovariance.qmd">Chapitre suivant &rarr;<span class="jm-nav-label">Espérance, variance et fonction d&#x27;autocovariance</span></a>
+<a href="autocorrelogramme.qmd">&larr; Chapitre précédent<span class="jm-nav-label">Autocorrélation, autocorrélogramme et mémoire</span></a>
+<a class="jm-nav-suivant" href="identification.qmd">Chapitre suivant &rarr;<span class="jm-nav-label">Box et Jenkins — l&#x27;identification</span></a>
 </div>
 </div>
 <div class="jm-lecteur-droite">

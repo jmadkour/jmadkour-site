@@ -1,0 +1,374 @@
+---
+pagetitle: "Comparer et choisir des modèles de VaR (Économétrie financière)"
+description: "Économétrie financière, chapitre 18. Au chapitre 16, la VaR conditionnelle et la VaR inconditionnelle avaient le même nombre de dépassements."
+sidebar: false
+toc: false
+page-layout: full
+include-in-header:
+  - ../../../_includes/masquer-titre.html
+  - ../../../_includes/lecteur.html
+---
+
+```{=html}
+<div class="jm-lecteur">
+<div class="jm-lecteur-gauche">
+<details class="jm-sommaire" open>
+<summary class="jm-lecteur-titre-cours">Économétrie financière</summary>
+<ul>
+<li><a class="jm-accueil" href="../index.qmd">Présentation du cours</a></li>
+<li><a class="" href="faits-stylises.qmd">Mandelbrot et les faits stylisés des rendements</a></li>
+<li><a class="" href="clusters-effet-levier.qmd">Regroupement de la volatilité et effet de levier</a></li>
+<li><a class="" href="variance-conditionnelle.qmd">Le cadre de la variance conditionnelle</a></li>
+<li><a class="" href="modele-arch.qmd">Le modèle ARCH(q) d&#x27;Engle</a></li>
+<li><a class="" href="proprietes-arch.qmd">Propriétés statistiques de l&#x27;ARCH</a></li>
+<li><a class="" href="detecter-arch.qmd">Détecter et identifier un effet ARCH</a></li>
+<li><a class="" href="modele-garch.qmd">Le modèle GARCH(p,q) de Bollerslev</a></li>
+<li><a class="" href="persistance.qmd">Stationnarité, persistance et variance de long terme</a></li>
+<li><a class="" href="dualite-arma.qmd">La dualité GARCH et ARMA sur les carrés</a></li>
+<li><a class="" href="loi-innovations.qmd">La loi des innovations</a></li>
+<li><a class="" href="egarch.qmd">L&#x27;effet de levier et l&#x27;EGARCH de Nelson</a></li>
+<li><a class="" href="gjr-tgarch.qmd">GJR-GARCH, TGARCH et la courbe d&#x27;impact</a></li>
+<li><a class="" href="igarch-memoire-longue.qmd">IGARCH, GARCH-M et la mémoire longue</a></li>
+<li><a class="" href="estimation.qmd">L&#x27;estimation par quasi-maximum de vraisemblance</a></li>
+<li><a class="" href="validation.qmd">La validation d&#x27;un modèle de volatilité</a></li>
+<li><a class="" href="prevision-volatilite.qmd">La prévision de volatilité</a></li>
+<li><a class="" href="value-at-risk.qmd">De la volatilité à la Value at Risk</a></li>
+<li><a class="" href="expected-shortfall.qmd">L&#x27;expected shortfall</a></li>
+<li><a class="jm-actif" href="comparer-var.qmd">Comparer et choisir des modèles de VaR</a></li>
+<li><a class="" href="mise-en-oeuvre-r.qmd">Mise en œuvre sur R</a></li>
+<li><a class="" href="mise-en-oeuvre-python.qmd">Mise en œuvre sur Python</a></li>
+<li><a class="" href="etude-de-cas-r.qmd">Étude de cas sur données réelles — R</a></li>
+<li><a class="" href="etude-de-cas-python.qmd">Étude de cas sur données réelles — Python</a></li>
+</ul>
+</details>
+<script>(function(){var d=document.currentScript.previousElementSibling,m=window.matchMedia("(max-width:991px)");if(!d)return;if(m.matches)d.removeAttribute("open");d.addEventListener("toggle",function(){if(!m.matches&&!d.open)d.open=true;});})();</script>
+</div>
+<div class="jm-lecteur-centre">
+<header class="jm-entete-chapitre" data-etiquette="Chapitre 18">
+<p class="jm-surtitre"><a href="../index.qmd">Économétrie financière</a>&nbsp;· Chapitre 18</p>
+<h1 class="jm-titre-chapitre">Comparer et choisir des modèles de VaR</h1>
+</header>
+<nav class="jm-ressources-mobile" aria-label="Ressources du chapitre">
+<a class="jm-ressource" href="../slides/comparer-var.pdf">Diapositives</a>
+<a class="jm-ressource" href="../ressources/comparer-var-poly.pdf">Polycopié du chapitre</a>
+<a class="jm-ressource" href="../ressources/comparer-var-exercices-corriges.pdf">Exercices corrigés</a>
+<a class="jm-ressource" href="../outils/comparer-var.html">Application interactive</a>
+</nav>
+<!-- jm:contenu -->
+
+<section class="level1" id="avant-de-commencer">
+<h2 class="h1">Avant de commencer</h2>
+<section class="level2" id="quand-plusieurs-modèles-passent-les-tests">
+<h3 class="h2 anchored" data-anchor-id="quand-plusieurs-modèles-passent-les-tests">Quand plusieurs modèles passent les tests</h3>
+<div class="intuitionbox" title="Le problème">
+<div class="pedago-title">
+Le problème
+</div>
+<p>Au chapitre 16, la VaR conditionnelle et la VaR inconditionnelle avaient le même nombre de dépassements. Sur des données réelles, il arrive souvent que trois ou quatre méthodes passent toutes le test de Kupiec. Les tests disent si une VaR est <strong>acceptable</strong> ; ils ne disent pas laquelle est <strong>la meilleure</strong>.</p>
+</div>
+<div class="definitionbox" title="Ce que ce chapitre apporte">
+<div class="pedago-title">
+Ce que ce chapitre apporte
+</div>
+<ul>
+<li>un protocole de comparaison hors échantillon ;</li>
+<li>la grille réglementaire des « feux » de Bâle ;</li>
+<li>une fonction de perte propre aux quantiles, et le test de Diebold-Mariano qui l’accompagne.</li>
+</ul>
+</div>
+</section>
+</section>
+<section class="level1" id="le-protocole">
+<h2 class="h1">Le protocole</h2>
+<section class="level2" id="une-évaluation-hors-échantillon">
+<h3 class="h2 anchored" data-anchor-id="une-évaluation-hors-échantillon">Une évaluation hors échantillon</h3>
+<div class="definitionbox" title="La fenêtre glissante">
+<div class="pedago-title">
+La fenêtre glissante
+</div>
+<p>Pour chaque jour <span class="math inline">t</span> de la période d’évaluation :</p>
+<ol type="1">
+<li>estimer le modèle sur les <span class="math inline">R</span> jours précédents (par exemple <span class="math inline">R = 1\,000</span>) ;</li>
+<li>prévoir la VaR du jour <span class="math inline">t</span> ;</li>
+<li>comparer au rendement réalisé <span class="math inline">r_t</span>, puis avancer d’un jour.</li>
+</ol>
+<p>Pour alléger le calcul, on ré-estime les paramètres tous les <span class="math inline">k</span> jours (par exemple <span class="math inline">k = 25</span>) et l’on met à jour la variance prévue chaque jour.</p>
+</div>
+<div class="intuitionbox" title="Le lien avec le cours de séries temporelles">
+<div class="pedago-title">
+Le lien avec le cours de séries temporelles
+</div>
+<p>C’est l’origine glissante du chapitre 17 du cours d’économétrie des séries temporelles, appliquée à un quantile plutôt qu’à une moyenne.</p>
+</div>
+</section>
+<section class="level2" id="les-méthodes-en-concurrence">
+<h3 class="h2 anchored" data-anchor-id="les-méthodes-en-concurrence">Les méthodes en concurrence</h3>
+<div class="definitionbox" title="Quatre VaR, une même période">
+<div class="pedago-title">
+Quatre VaR, une même période
+</div>
+<table class="caption-top table">
+<colgroup>
+<col style="width: 33%"/>
+<col style="width: 33%"/>
+<col style="width: 33%"/>
+</colgroup>
+<thead>
+<tr class="header">
+<th>Méthode</th>
+<th>Variance</th>
+<th>Loi</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>Simulation historique</td>
+<td>aucune (250 derniers rendements)</td>
+<td>empirique</td>
+</tr>
+<tr class="even">
+<td>VaR normale</td>
+<td>variance des 250 derniers jours</td>
+<td>normale</td>
+</tr>
+<tr class="odd">
+<td>RiskMetrics</td>
+<td>lissage exponentiel, <span class="math inline">\lambda = 0{,}94</span></td>
+<td>normale</td>
+</tr>
+<tr class="even">
+<td>GARCH</td>
+<td>modèle estimé (EGARCH, GJR…)</td>
+<td>normale, Student, Student asymétrique</td>
+</tr>
+</tbody>
+</table>
+</div>
+</section>
+</section>
+<section class="level1" id="les-feux-de-bâle">
+<h2 class="h1">Les feux de Bâle</h2>
+<section class="level2" id="la-grille-réglementaire">
+<h3 class="h2 anchored" data-anchor-id="la-grille-réglementaire">La grille réglementaire</h3>
+<div class="definitionbox" title="Compter les dépassements sur 250 jours">
+<div class="pedago-title">
+Compter les dépassements sur 250 jours
+</div>
+<p>Pour une VaR à 99 %, on attend <span class="math inline">2{,}5</span> dépassements sur 250 jours. Le Comité de Bâle classe le modèle selon le nombre observé :</p>
+<table class="caption-top table">
+<thead>
+<tr class="header">
+<th>Zone</th>
+<th>Dépassements</th>
+<th>Facteur ajouté au multiplicateur 3</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>verte</td>
+<td>0 à 4</td>
+<td>0</td>
+</tr>
+<tr class="even">
+<td>jaune</td>
+<td>5, 6, 7, 8, 9</td>
+<td>0,40 ; 0,50 ; 0,65 ; 0,75 ; 0,85</td>
+</tr>
+<tr class="odd">
+<td>rouge</td>
+<td>10 ou plus</td>
+<td>1</td>
+</tr>
+</tbody>
+</table>
+</div>
+<div class="intuitionbox" title="D'où viennent ces seuils">
+<div class="pedago-title">
+D’où viennent ces seuils
+</div>
+<p>Si la VaR est correcte, le nombre de dépassements suit une loi binomiale <span class="math inline">\mathcal{B}(250\,;\,0{,}01)</span>. La probabilité d’en compter au plus 4 vaut <span class="math inline">89{,}2\,\%</span>, au plus 9, <span class="math inline">99{,}97\,\%</span>. La zone rouge regroupe les résultats presque impossibles pour un bon modèle.</p>
+</div>
+</section>
+<section class="level2" id="la-grille-réglementaire-suite">
+<h3 class="h2 anchored" data-anchor-id="la-grille-réglementaire-suite">La grille réglementaire (suite)</h3>
+<div class="ecobox" title="Ce que coûte la zone jaune">
+<div class="pedago-title">
+Ce que coûte la zone jaune
+</div>
+<p>Le capital est proportionnel au multiplicateur. Avec 7 dépassements, il passe de 3 à <span class="math inline">3{,}65</span> : la banque immobilise près de 22 % de fonds propres en plus.</p>
+</div>
+</section>
+</section>
+<section class="level1" id="une-fonction-de-perte-pour-les-quantiles">
+<h2 class="h1">Une fonction de perte pour les quantiles</h2>
+<section class="level2" id="la-perte-quantile">
+<h3 class="h2 anchored" data-anchor-id="la-perte-quantile">La perte quantile</h3>
+<div class="definitionbox" title="La fonction de perte « tick »">
+<div class="pedago-title">
+La fonction de perte « tick »
+</div>
+<p>Avec <span class="math inline">q_t = -\mathrm{VaR}_{\alpha,t}</span> le seuil prévu et <span class="math inline">d_t = \mathbf{1}\{r_t &lt; q_t\}</span> : <span class="math display"> L_t = (\alpha - d_t)\,(r_t - q_t) . </span> Elle est toujours positive, et sa moyenne est la plus faible pour le vrai quantile.</p>
+</div>
+<div class="examplebox" title="Deux journées">
+<div class="pedago-title">
+Deux journées
+</div>
+<p><span class="math inline">\alpha = 1\,\%</span>, <span class="math inline">\mathrm{VaR} = 2{,}5\,\%</span>, donc <span class="math inline">q_t = -2{,}5</span>.</p>
+<ul>
+<li>Le rendement vaut <span class="math inline">-3\,\%</span> : dépassement, <span class="math inline">L_t = (0{,}01 - 1)(-3 + 2{,}5) = 0{,}495</span>.</li>
+<li>Le rendement vaut <span class="math inline">+1\,\%</span> : pas de dépassement, <span class="math inline">L_t = 0{,}01 \times (1 + 2{,}5) = 0{,}035</span>.</li>
+</ul>
+</div>
+</section>
+<section class="level2" id="la-perte-quantile-suite">
+<h3 class="h2 anchored" data-anchor-id="la-perte-quantile-suite">La perte quantile (suite)</h3>
+<div class="intuitionbox" title="Ce qu'elle récompense">
+<div class="pedago-title">
+Ce qu’elle récompense
+</div>
+<p>Un dépassement coûte cher, avec un poids <span class="math inline">1 - \alpha</span>. Mais une VaR trop prudente coûte aussi, un peu chaque jour, avec un poids <span class="math inline">\alpha</span>. La perte quantile départage une VaR exacte d’une VaR simplement prudente, ce que le seul comptage ne fait pas.</p>
+</div>
+</section>
+<section class="level2" id="le-test-de-diebold-et-mariano">
+<h3 class="h2 anchored" data-anchor-id="le-test-de-diebold-et-mariano">Le test de Diebold et Mariano</h3>
+<div class="definitionbox" title="Comparer deux méthodes">
+<div class="pedago-title">
+Comparer deux méthodes
+</div>
+<p>On calcule le différentiel <span class="math inline">d^{AB}_t = L^{A}_t - L^{B}_t</span> et l’on teste <span class="math inline">\mathrm{E}(d^{AB}_t) = 0</span> : <span class="math display"> \mathrm{DM} = \frac{\bar d^{AB}}{\sqrt{\hat{\mathrm{V}}(\bar d^{AB})}} \;\xrightarrow{\;d\;}\; \mathcal{N}(0,1) . </span> C’est exactement le test du chapitre 17 du cours de séries temporelles, avec la perte quantile à la place de l’erreur au carré.</p>
+</div>
+</section>
+</section>
+<section class="level1" id="un-exemple-complet">
+<h2 class="h1">Un exemple complet</h2>
+<section class="level2" id="une-action-3-261-jours-dévaluation">
+<h3 class="h2 anchored" data-anchor-id="une-action-3-261-jours-dévaluation">Une action, 3 261 jours d’évaluation</h3>
+<div class="examplebox" title="VaR à 5 %, fenêtre de 1 000 jours, ré-estimation tous les 25 jours">
+<div class="pedago-title">
+VaR à 5 %, fenêtre de 1 000 jours, ré-estimation tous les 25 jours
+</div>
+<table class="caption-top table">
+<colgroup>
+<col style="width: 23%"/>
+<col style="width: 30%"/>
+<col style="width: 23%"/>
+<col style="width: 23%"/>
+</colgroup>
+<thead>
+<tr class="header">
+<th>Méthode</th>
+<th style="text-align: right;">Dépassements</th>
+<th>Kupiec</th>
+<th>Christoffersen</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>GARCH (EGARCH, Student asymétrique)</td>
+<td style="text-align: right;">165</td>
+<td>accepté (p = 0,88)</td>
+<td>accepté</td>
+</tr>
+<tr class="even">
+<td>Simulation historique</td>
+<td style="text-align: right;">185</td>
+<td>accepté</td>
+<td><strong>rejeté</strong></td>
+</tr>
+<tr class="odd">
+<td>VaR normale</td>
+<td style="text-align: right;">173</td>
+<td>accepté</td>
+<td>accepté</td>
+</tr>
+<tr class="even">
+<td>RiskMetrics</td>
+<td style="text-align: right;">168</td>
+<td>accepté</td>
+<td>accepté</td>
+</tr>
+</tbody>
+</table>
+<p>On attendait environ 163 dépassements (<span class="math inline">5\,\%</span> de 3 261).</p>
+</div>
+</section>
+<section class="level2" id="une-action-3-261-jours-dévaluation-suite">
+<h3 class="h2 anchored" data-anchor-id="une-action-3-261-jours-dévaluation-suite">Une action, 3 261 jours d’évaluation (suite)</h3>
+<div class="intuitionbox" title="Ce que la perte quantile ajoute">
+<div class="pedago-title">
+Ce que la perte quantile ajoute
+</div>
+<p>La perte quantile moyenne la plus faible revient au GARCH. Le test de Diebold-Mariano juge l’écart significatif face à la VaR normale et à la simulation historique, mais pas face à RiskMetrics : RiskMetrics est lui-même un modèle de volatilité conditionnelle, un GARCH intégré sans constante.</p>
+</div>
+<div class="ecobox" title="La leçon">
+<div class="pedago-title">
+La leçon
+</div>
+<p>Ce qui compte avant tout est de <strong>suivre la volatilité au jour le jour</strong>. Le choix fin du modèle GARCH et de sa loi améliore ensuite le résultat, mais de moins.</p>
+</div>
+</section>
+</section>
+<section class="level1" id="le-projet-du-cours">
+<h2 class="h1">Le projet du cours</h2>
+<section class="level2" id="une-action-toute-la-démarche">
+<h3 class="h2 anchored" data-anchor-id="une-action-toute-la-démarche">Une action, toute la démarche</h3>
+<div class="definitionbox" title="Ce qui est demandé">
+<div class="pedago-title">
+Ce qui est demandé
+</div>
+<p>Chaque étudiant reçoit une action différente et applique le programme R du cours, de bout en bout :</p>
+<ol type="1">
+<li>données, faits stylisés et tests de stationnarité ;</li>
+<li>équation de moyenne (Box et Jenkins) ;</li>
+<li>équation de variance (famille GARCH, choix de la loi) ;</li>
+<li>VaR et ES hors échantillon ;</li>
+<li>backtesting et comparaison des méthodes.</li>
+</ol>
+<p>Le travail donne lieu à un rapport écrit et à une soutenance.</p>
+</div>
+</section>
+</section>
+<section class="level1" id="synthèse">
+<h2 class="h1">Synthèse</h2>
+<section class="level2" id="ce-quil-faut-retenir">
+<h3 class="h2 anchored" data-anchor-id="ce-quil-faut-retenir">Ce qu’il faut retenir</h3>
+<div class="definitionbox" title="L'essentiel du chapitre 18">
+<div class="pedago-title">
+L’essentiel du chapitre 18
+</div>
+<ul>
+<li>Les tests de Kupiec et de Christoffersen disent si une VaR est acceptable, pas laquelle est la meilleure.</li>
+<li>On compare les méthodes hors échantillon, sur fenêtre glissante, sur la même période.</li>
+<li>Feux de Bâle : zone verte jusqu’à 4 dépassements sur 250 jours, rouge à partir de 10.</li>
+<li>La perte quantile pénalise les dépassements et la prudence excessive ; le test de Diebold-Mariano compare deux méthodes.</li>
+<li>Sur données réelles, suivre la volatilité compte plus que le choix fin du modèle.</li>
+</ul>
+</div>
+<div class="intuitionbox" title="Vers les chapitres 19 à 22">
+<div class="pedago-title">
+Vers les chapitres 19 à 22
+</div>
+<p>Toute la démarche est établie. Les chapitres suivants l’exécutent, en R puis en Python, d’abord sur les données du cours, ensuite sur des données réelles.</p>
+</div>
+</section>
+</section>
+
+<!-- /jm:contenu -->
+<div class="jm-lecteur-nav">
+<a href="expected-shortfall.qmd">&larr; Chapitre précédent<span class="jm-nav-label">L&#x27;expected shortfall</span></a>
+<a class="jm-nav-suivant" href="mise-en-oeuvre-r.qmd">Chapitre suivant &rarr;<span class="jm-nav-label">Mise en œuvre sur R</span></a>
+</div>
+</div>
+<div class="jm-lecteur-droite">
+<h2>Ressources du chapitre</h2>
+<ul>
+<li><a class="jm-ressource" href="../slides/comparer-var.pdf">Diapositives</a></li>
+<li><a class="jm-ressource" href="../ressources/comparer-var-poly.pdf">Polycopié du chapitre</a></li>
+<li><a class="jm-ressource" href="../ressources/comparer-var-exercices-corriges.pdf">Exercices corrigés</a></li>
+<li><a class="jm-ressource" href="../outils/comparer-var.html">Application interactive</a></li>
+<li><span class="jm-indisponible">— Vidéo</span></li>
+<li><span class="jm-reserve">QCM (bientôt)</span></li>
+</ul>
+</div>
+</div>
+```

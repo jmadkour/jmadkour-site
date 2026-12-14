@@ -1,0 +1,164 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<script id="jm-theme-detect">
+(function () {
+  var t = null;
+  try { t = localStorage.getItem("jm-theme"); } catch (e) {}
+  if (!t) { t = (window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches) ? "dark" : "light"; }
+  document.documentElement.setAttribute("data-theme", t);
+  window.addEventListener("storage", function (e) {
+    if (e.key === "jm-theme" && e.newValue) { document.documentElement.setAttribute("data-theme", e.newValue); }
+  });
+})();
+</script>
+
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Chapitre 17 — Évaluer et comparer des prévisions — Calculatrice interactive</title>
+<style>
+  :root { --cdef: #1F6FB2; --cintu: #B56600; --cex: #1D9E75; --ceco: #1F6FB2; --cgris: #5A5A5A; }
+  * { box-sizing: border-box; }
+  body { font-family: Georgia, "TeX Gyre Pagella", serif; background: #FDFDFD; color: #1a1a1a; max-width: 1150px; margin: 0 auto; padding: 1.5em; }
+  h1 { font-family: "Helvetica Neue", Arial, sans-serif; color: var(--cdef); font-size: 1.5em; border-bottom: 2px solid var(--cdef); padding-bottom: 0.3em; }
+  .sous-titre { color: var(--cgris); font-family: "Helvetica Neue", Arial, sans-serif; margin-top: -0.6em; }
+  .panneau { background: white; border-left: 4px solid var(--cdef); border-radius: 6px; padding: 1em 1.2em; margin: 1em 0; box-shadow: 0 1px 4px rgba(0,0,0,0.08); }
+  .panneau h2 { font-family: "Helvetica Neue", Arial, sans-serif; font-size: 1.05em; color: var(--cdef); margin-top: 0; }
+  label { display: block; margin: 0.6em 0 0.2em; font-size: 0.92em; color: var(--cgris); font-family: "Helvetica Neue", Arial, sans-serif; }
+  input[type=number], textarea { width: 100%; padding: 0.5em; border: 1px solid #ccc; border-radius: 4px; font-family: "Courier New", monospace; font-size: 0.9em; }
+  .ligne { display: flex; gap: 1em; flex-wrap: wrap; align-items: flex-start; }
+  .ligne > div { flex: 1; min-width: 150px; }
+  button { margin-top: 1em; background: var(--cdef); color: white; border: none; padding: 0.6em 1.4em; border-radius: 5px; font-family: "Helvetica Neue", Arial, sans-serif; font-weight: bold; cursor: pointer; font-size: 0.95em; }
+  button:hover { background: #17578f; }
+  .erreur { color: #b00020; font-family: "Helvetica Neue", Arial, sans-serif; font-size: 0.9em; margin-top: 0.6em; }
+  .resultat-zone { margin-top: 1em; font-family: "Helvetica Neue", Arial, sans-serif; }
+  .aide { font-size: 0.85em; color: var(--cgris); margin-top: 0; }
+  table.res { border-collapse: collapse; font-family: "Courier New", monospace; font-size: 0.85em; margin-top: 0.6em; width: 100%; }
+  table.res th, table.res td { border: 1px solid #ccc; padding: 0.3em 0.6em; text-align: center; }
+  .valeur { font-size: 1.02em; padding: 0.4em 0.7em; background: var(--cdef); color: white; border-radius: 5px; display: inline-block; margin: 0.2em 0.3em 0.2em 0; }
+</style>
+<style id="jm-theme-override">
+/* Surcharge : palette et typographie du site jmadkour.org, synchronisee
+   avec son bascule clair/sombre (voir script jm-theme-detect ci-dessus).
+   Remplace la palette "polycopie" (violet, serif) utilisee par defaut
+   dans le bloc <style> d'origine de cette page. */
+:root {
+  --cdef: #1f6fb2; --ceco: #1f6fb2; --cex: #1d9e75; --cintu: #b56600; --cgris: #54707f;
+  --bg: #ffffff; --fg: #142a38; --border: #dbe6ee; --card-bg: #f6f9fb; --code-bg: #f3f7fa;
+  --danger: #b00020; --primary-dark: #17578f;
+}
+:root[data-theme="dark"] {
+  --cdef: #3aa0e6; --ceco: #3aa0e6; --cex: #37b47e; --cintu: #e0954a; --cgris: #9db4c0;
+  --bg: #0d1b26; --fg: #e7eef3; --border: #20455a; --card-bg: #13303d; --code-bg: #0f2733;
+  --danger: #e0554a; --primary-dark: #5bb3ef;
+}
+* { box-sizing: border-box; }
+html { background: var(--bg) !important; }
+body {
+  background: var(--bg) !important; color: var(--fg) !important;
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif !important;
+}
+h1, h2, h3, .panneau h2 {
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif !important;
+  color: var(--cdef) !important; border-color: var(--cdef) !important;
+}
+.sous-titre, .aide, label { color: var(--cgris) !important; }
+.panneau {
+  background: var(--card-bg) !important; border: 1px solid var(--border) !important;
+  border-left: 1px solid var(--border) !important; border-radius: 14px !important; box-shadow: none !important;
+}
+input[type=number], input[type=text], select, textarea {
+  background: var(--bg) !important; color: var(--fg) !important; border: 1px solid var(--border) !important;
+}
+button {
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif !important;
+  background: var(--cdef) !important; color: #ffffff !important; border-radius: 8px !important; border: none !important;
+}
+button:hover { background: var(--primary-dark) !important; }
+.erreur { color: var(--danger) !important; }
+table.res, table.res th, table.res td { border-color: var(--border) !important; }
+table.res th { background: var(--card-bg) !important; }
+.valeur { background: var(--cdef) !important; color: #ffffff !important; }
+.valeur.ok { background: var(--cex) !important; }
+.valeur.ko { background: var(--danger) !important; }
+</style>
+</head>
+<body>
+
+<h1>Chapitre 17 — Évaluer et comparer des prévisions</h1>
+<p class="sous-titre">Calculatrice interactive — mesures d'erreur, test de Diebold et Mariano, MASE</p>
+
+<div class="panneau">
+  <h2>Mesures d'erreur de deux méthodes</h2>
+  <p class="aide">Réalisations, puis prévisions de A et de B (mêmes longueurs, séparées par des espaces).</p>
+  <label for="y17">réalisations y_t</label><textarea id="y17" rows="2">2.1 1.8 2.5 2.0 1.6</textarea>
+  <label for="a17">prévisions de A</label><textarea id="a17" rows="2">2.0 2.0 2.2 2.1 1.9</textarea>
+  <label for="b17">prévisions de B</label><textarea id="b17" rows="2">2.2 1.9 2.3 2.0 1.8</textarea>
+  <button onclick="mesures17()">Calculer</button>
+  <div id="res17a" class="resultat-zone"></div>
+</div>
+
+<div class="panneau">
+  <h2>Test de Diebold et Mariano à partir de résumés</h2>
+  <div class="ligne">
+    <div><label for="P17">nombre de prévisions P</label><input type="number" id="P17" value="64" step="1" min="2"></div>
+    <div><label for="d17">moyenne d̄</label><input type="number" id="d17" value="0.015" step="0.001"></div>
+    <div><label for="sd17">écart-type s_d</label><input type="number" id="sd17" value="0.06" step="0.001" min="0.000001"></div>
+  </div>
+  <button onclick="dm17()">Tester</button>
+  <div id="res17b" class="resultat-zone"></div>
+</div>
+
+<div class="panneau">
+  <h2>MASE</h2>
+  <p class="aide">Échantillon d'apprentissage, puis MAE du modèle sur l'échantillon de test.</p>
+  <textarea id="app17" rows="2">10 12 11 15 14 13</textarea>
+  <div class="ligne"><div><label for="mae17">MAE du modèle</label><input type="number" id="mae17" value="1.35" step="0.01" min="0"></div></div>
+  <button onclick="mase17()">Calculer</button>
+  <div id="res17c" class="resultat-zone"></div>
+</div>
+
+<script>
+function Phi(x) {
+  const s = x >= 0 ? 1 : -1, a = Math.abs(x) / Math.SQRT2, t = 1 / (1 + 0.3275911 * a);
+  const y = 1 - (((((1.061405429 * t - 1.453152027) * t) + 1.421413741) * t - 0.284496736) * t + 0.254829592) * t * Math.exp(-a * a);
+  return 0.5 * (1 + s * y);
+}
+function lire(id) { return parseFloat(document.getElementById(id).value); }
+function liste(id) { return document.getElementById(id).value.trim().split(/[\s;]+/).filter(v => v.length).map(v => parseFloat(v.replace(',', '.'))); }
+function f(x, d) { return x.toFixed(d === undefined ? 4 : d); }
+
+function stats17(y, p) { const e = y.map((v, i) => v - p[i]); const n = e.length;
+  const mse = e.reduce((s, x) => s + x * x, 0) / n, mae = e.reduce((s, x) => s + Math.abs(x), 0) / n;
+  const mape = 100 * e.reduce((s, x, i) => s + Math.abs(x / y[i]), 0) / n; return { e, mse, mae, mape }; }
+function mesures17() {
+  const y = liste('y17'), a = liste('a17'), b = liste('b17'), r = document.getElementById('res17a');
+  if (!y.length || y.length !== a.length || y.length !== b.length || [...y, ...a, ...b].some(isNaN)) { r.innerHTML = '<p class="erreur">Les trois listes doivent avoir la même longueur.</p>'; return; }
+  const A = stats17(y, a), B = stats17(y, b);
+  let o = '<table class="res"><tr><th></th><th>MSE</th><th>RMSE</th><th>MAE</th><th>MAPE</th></tr>';
+  o += `<tr><td>A</td><td>${f(A.mse)}</td><td>${f(Math.sqrt(A.mse))}</td><td>${f(A.mae)}</td><td>${f(A.mape, 2)} %</td></tr>`;
+  o += `<tr><td>B</td><td>${f(B.mse)}</td><td>${f(Math.sqrt(B.mse))}</td><td>${f(B.mae)}</td><td>${f(B.mape, 2)} %</td></tr></table>`;
+  const d = A.e.map((x, i) => x * x - B.e[i] * B.e[i]), n = d.length, m = d.reduce((s, x) => s + x, 0) / n;
+  if (n > 2) { const sd = Math.sqrt(d.reduce((s, x) => s + (x - m) * (x - m), 0) / (n - 1)); const dm = m / (sd / Math.sqrt(n));
+    o += `<div class="valeur">DM (perte quadratique) = ${f(dm, 3)}</div><p class="aide">Avec si peu de prévisions, le test n'a guère de puissance.</p>`; }
+  r.innerHTML = o;
+}
+function dm17() {
+  const P = lire('P17'), d = lire('d17'), s = lire('sd17'), r = document.getElementById('res17b');
+  if ([P, d, s].some(isNaN) || P < 2 || s <= 0) { r.innerHTML = '<p class="erreur">Valeurs invalides.</p>'; return; }
+  const dm = d / (s / Math.sqrt(P)), p = 2 * (1 - Phi(Math.abs(dm)));
+  let o = `<div class="valeur">DM = ${f(dm, 3)}</div><div class="valeur">p-value = ${f(p, 4)}</div>`;
+  o += `<div class="valeur ${p < 0.05 ? 'ok' : 'ko'}">${p < 0.05 ? (d > 0 ? 'B significativement meilleure' : 'A significativement meilleure') : 'pas de différence significative'} (5 %)</div>`;
+  r.innerHTML = o;
+}
+function mase17() {
+  const x = liste('app17'), m = lire('mae17'), r = document.getElementById('res17c');
+  if (x.length < 2 || x.some(isNaN) || isNaN(m)) { r.innerHTML = '<p class="erreur">Valeurs invalides.</p>'; return; }
+  let s = 0; for (let i = 1; i < x.length; i++) s += Math.abs(x[i] - x[i - 1]); const q = s / (x.length - 1);
+  r.innerHTML = `<div class="valeur">MAE de la marche aléatoire = ${f(q)}</div><div class="valeur ${m / q < 1 ? 'ok' : 'ko'}">MASE = ${f(m / q)}</div>`;
+}
+
+window.onload = () => { mesures17(); dm17(); mase17(); };
+</script>
+</body>
+</html>
