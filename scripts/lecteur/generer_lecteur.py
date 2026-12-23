@@ -180,7 +180,9 @@ def traiter(cours, sommaire, videos, fragments, verifier, toutes_parties=None):
         dispo = ressources_presentes(dossier, slug, parties, poly_ch)
         if len(dispo) < len(lecteur._ressources(parties, poly_ch)):
             manquants.append(slug)
-        video = (videos_cours.get(slug) or "").strip() or None
+        video = videos_cours.get(slug) or None  # une adresse, ou une liste {titre, url}
+        if isinstance(video, str):
+            video = video.strip() or None
         description = normaliser.description_chapitre(
             titre, etiquette, titre_chapitre, fragment)
         if normaliser.premiere_phrase_utile(fragment) is None:

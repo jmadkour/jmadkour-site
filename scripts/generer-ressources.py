@@ -111,8 +111,11 @@ def tableau(cours, chapitres, videos):
         for suffixe, _ in ANNEXES_CHAPITRE:
             cells.append(lien(d, "ressources/%s-%s.pdf" % (slug, suffixe), "PDF"))
         cells.append(lien(d, "outils/%s.html" % slug, "Ouvrir"))
-        url = (par_chapitre.get(slug) or "").strip()
-        cells.append("[Voir](%s)" % url if url else "—")
+        v = par_chapitre.get(slug) or ""  # une adresse, ou une liste {titre, url}
+        if isinstance(v, str):
+            cells.append("[Voir](%s)" % v.strip() if v.strip() else "—")
+        else:
+            cells.append(" · ".join("[%s](%s)" % (x.get("titre") or "Voir", x["url"]) for x in v))
         L.append("| " + " | ".join(cells) + " |")
 
     L.append("")

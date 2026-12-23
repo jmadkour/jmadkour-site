@@ -203,6 +203,18 @@ def _ressources(parties, poly_chapitre):
     return out
 
 
+def _videos(video):
+    """Liens vidéo d'un chapitre : liste de (libellé, adresse).
+
+    `video` : None, une adresse, ou une liste de {"titre": …, "url": …}
+    (un chapitre peut avoir plusieurs vidéos)."""
+    if not video:
+        return []
+    if isinstance(video, str):
+        return [("Vidéo", video)]
+    return [("Vidéo : %s" % v["titre"] if v.get("titre") else "Vidéo", v["url"]) for v in video]
+
+
 def ressources_mobiles(slug, disponibles, video=None, parties=None, poly_chapitre=None):
     """Puces de ressources, sous le titre ; affichées sur téléphone seulement."""
     L = ['<nav class="jm-ressources-mobile" aria-label="%s">'
@@ -211,15 +223,15 @@ def ressources_mobiles(slug, disponibles, video=None, parties=None, poly_chapitr
         if cle in disponibles:
             L.append('<a class="jm-ressource" href="%s">%s</a>'
                      % (gabarit.format(slug=slug), libelle))
-    if video:
-        L.append('<a class="jm-ressource" href="%s">Vidéo</a>' % _esc(video))
+    for libelle, url in _videos(video):
+        L.append('<a class="jm-ressource" href="%s">%s</a>' % (_esc(url), _esc(libelle)))
     L.append("</nav>")
     return "\n".join(L)
 
 
 def volet_droit(slug, disponibles, video=None, parties=None, poly_chapitre=None):
     """`disponibles` : ensemble des clés de RESSOURCES présentes sur le
-    disque. `video` : URL de la vidéo du chapitre, ou None."""
+    disque. `video` : vidéo(s) du chapitre, ou None (voir _videos)."""
     L = ['<div class="jm-lecteur-droite">',
          "<h2>Ressources de la section</h2>" if parties else "<h2>Ressources du chapitre</h2>", "<ul>"]
     for cle, libelle, gabarit in _ressources(parties, poly_chapitre):
@@ -228,9 +240,9 @@ def volet_droit(slug, disponibles, video=None, parties=None, poly_chapitre=None)
                      % (gabarit.format(slug=slug), libelle))
         else:
             L.append('<li><span class="jm-indisponible">— %s</span></li>' % libelle)
-    if video:
-        L.append('<li><a class="jm-ressource" href="%s">Vidéo</a></li>' % _esc(video))
-    else:
+    for libelle, url in _videos(video):
+        L.append('<li><a class="jm-ressource" href="%s">%s</a></li>' % (_esc(url), _esc(libelle)))
+    if not video:
         L.append('<li><span class="jm-indisponible">— Vidéo</span></li>')
     L.append('<li><span class="jm-reserve">QCM (bientôt)</span></li>')
     L.append("</ul>")
